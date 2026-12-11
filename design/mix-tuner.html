@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mix Tuner</title>
+<meta name="claude:search" content="A phone page that plays a house music Drop on loop and lets you balance it by ear: big sliders for the low end, the mids, the highs and one add-on instrument, with a live spectrum of the sound. Copy your settings as one line to send back. Like a three-band EQ on a DJ mixer.">
+<style>
+/* VOICE everyday tool, used on a phone with the music playing
+   IDEA the three EQ knobs of a DJ mixer, laid out as big faders over a live spectrum
+   PICTURE the spectrum across the top, its Low / Mid / High regions tinted in each fader's colour
+   COLOUR deep plum-black ground; low ember red, mid amber, high ice blue, add-on green
+   TYPE system sans, large numbers for the dB values
+   LAYOUT phone: title, spectrum, play row, four faders stacked, copy box; wider: faders in two columns */
+:root{color-scheme:dark;--bg:#120d16;--panel:#1d1622;--edge:#3a2d42;--ink:#f3ecf5;--dim:#b8a9bf;--low:#ff6b3d;--mid:#ffc247;--high:#5fd4ff;--add:#7fe0a3}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px max(16px,env(safe-area-inset-left)) 40px;max-width:900px;margin:0 auto}
+h1{font-size:28px;line-height:1.1;margin:4px 0 6px;letter-spacing:-.01em}
+p{color:var(--dim);margin:0 0 12px;max-width:62ch}
+.fig{position:sticky;top:0;z-index:2;height:clamp(140px,24vh,200px);background:#0b080e;border:1px solid var(--edge);border-radius:14px;overflow:hidden}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:12px;min-height:44px;padding:0 16px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--mid);outline-offset:2px}
+button.go{background:var(--mid);color:#1a1206;border-color:var(--mid);font-weight:700;min-width:96px}
+button[aria-pressed=true]{background:#3a2d42;border-color:var(--ink)}
+.faders{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media(min-width:640px){.faders{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.f{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:12px 14px;border-left:6px solid var(--c)}
+.f header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.f b{font-size:18px}
+.f output{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.f small{display:block;color:var(--dim);font-size:13px;margin:2px 0 6px}
+input[type=range]{width:100%;height:44px;accent-color:var(--c);margin:0}
+.f .zero{font-size:14px;min-height:36px;padding:0 12px}
+#out{width:100%;min-height:64px;font:14px/1.4 ui-monospace,monospace;color:var(--ink);background:#0b080e;border:1px solid var(--edge);border-radius:12px;padding:10px;resize:vertical}
+.note{font-size:14px}
+</style>
+</head>
+<body>
+<h1>Mix tuner</h1>
+<p>Plays a Drop on repeat. Slide the low end down and the mids and highs up until it sounds right, then copy the line at the bottom into the pull request. A slider at 0 is the mix as it is made today.</p>
+
+<div class="fig"><canvas id="spec" aria-label="Live spectrum of the music: low on the left, high on the right"></canvas></div>
+
+<div class="row">
+  <button class="go" id="play" type="button">Play</button>
+  <select id="style" aria-label="Song"></select>
+  <select id="addon" aria-label="Add-on instrument"></select>
+  <button id="ab" type="button" aria-pressed="false" title="Hear the mix as it is made today">As made</button>
+</div>
+
+<div class="faders" id="faders"></div>
+
+<div class="row"><button id="copy" type="button">Copy settings</button><button id="reset" type="button">All to 0</button></div>
+<textarea id="out" rows="4" readonly aria-label="Your settings, to paste into the pull request"></textarea>
+<p class="note">Sound runs through the app's real engine and its club master chain, so what you hear is what the songs will sound like. Watch out on the low end: a phone speaker barely plays it, so turned down too far, the beat disappears on a phone.</p>
+
+<script src="../js/instruments.js"></script>
+<script src="../js/composer.js"></script>
+<script src="../js/extras.js"></script>
+<script src="../js/mixer.js"></script>
+<script src="../js/phone-audio.js"></script>
+<script src="mix-tuner.js"></script>
+</body>
+</html>

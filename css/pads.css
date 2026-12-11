@@ -1,0 +1,113 @@
+/* pads.css — the look of the playing surface built by js/pads.js (chord pads and zoom piano).
+   It uses the shared colours of css/phone.css: gold means "you", teal means "the band".
+   Rules it keeps:
+   - it fills whatever height the page gives it, and never scrolls sideways from 328 px wide upwards;
+   - everything you can tap is at least 44 px; pads and keys never scroll, zoom, select or open a menu;
+   - the layout never moves while you play: the status line always has the same height, lit or not. */
+.pads-root { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 8px; container-type: inline-size;
+             user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* a plain starting point for every button inside, weak enough that each rule below can restyle it */
+.pads-root :where(button) { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; margin: 0; }
+
+/* the top: the Chords | Keys switch, then who leads. Stacked on a phone, side by side on a wide screen. */
+.pads-top { flex: none; display: flex; flex-direction: column; gap: 8px; }
+/* the Chords | Keys switch */
+.pads-seg { flex: none; display: flex; background: var(--card); border: 1px solid var(--line2); border-radius: 14px; padding: 3px; gap: 3px; }
+.pads-seg button { flex: 1; min-height: 44px; border-radius: 11px; background: none; color: var(--muted); font-weight: 600; }
+.pads-seg button[aria-pressed="true"] { background: var(--seg); color: var(--ink); }
+
+/* who leads: one line, always there, gold when it is you */
+.pads-status { flex: none; display: flex; align-items: center; gap: 10px; height: 54px; padding: 4px 4px 4px 14px;
+               border-radius: 14px; background: var(--teal-card); border: 1px solid var(--teal-line); color: var(--teal-ink); font-size: 14px; }
+.pads-status-text { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pads-status-text b { font-weight: 700; }
+.pads-leadbtn { flex: none; min-height: 44px; min-width: 104px; padding: 0 14px; border-radius: 11px; background: var(--card); border: 1px solid var(--line);
+                color: var(--ink); font-weight: 600; font-size: 14px; }
+.pads-lead .pads-status { background: var(--gold-card); border-color: var(--gold-line); color: var(--gold-hi); }
+.pads-lead .pads-leadbtn { background: var(--gold); border-color: var(--gold); color: #1A1206; }
+
+.pads-view { flex: 1; min-height: 0; display: none; flex-direction: column; gap: 6px; }
+.pads-root[data-view="chords"] .pads-chords, .pads-root[data-view="keys"] .pads-keys { display: flex; }
+.pads-head { flex: none; display: flex; align-items: baseline; gap: 8px; margin-top: 2px; white-space: nowrap; }
+.pads-head .label { flex: none; }
+.pads-sub b { font-weight: 700; color: var(--teal); }
+.pads-has-now .pads-from b { color: var(--gold); }
+.pads-sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pads-hint { flex: none; font-size: 13px; line-height: 1.3; }
+.pads-chords > .pads-hint { min-height: 2.7em; }               /* room for two lines, so the pads never shift */
+
+/* the two rows of pads. Row 1 holds 7 pads: on a phone that is 4 + 3, and the 8th place says where you are. */
+.pads-grid { flex: 1; min-height: 0; display: grid; gap: 8px; grid-auto-rows: minmax(48px, 1fr); }
+.pads-row1 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pads-row2 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pads-pad { position: relative; min-width: 44px; min-height: 48px; border-radius: 14px; border: 1.5px solid var(--line); overflow: hidden;
+            /* lighter at the top, darker at the bottom: the top is the loud end */
+            background: linear-gradient(to bottom, #4A4136 0%, #2A2520 50%, #141210 100%);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+            touch-action: none; transition: transform .07s; }
+.pads-n { font: 700 28px/1 var(--display); color: var(--gold); }
+.pads-nm { font: 600 16px/1.1 var(--body); color: var(--ink); }
+.pads-row2 .pads-nm { font: 700 24px/1.05 var(--display); color: var(--ink); }
+.pads-why { font-size: 13px; line-height: 1.15; color: var(--muted); white-space: nowrap; }
+.pads-pad.pads-dim { opacity: .5; }                                  /* the tense chord: there if you want it */
+.pads-pad.pads-out { border-style: dashed; border-color: #8A6A2A; }   /* dashed = this chord leaves the key */
+.pads-pad.pads-band { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(61, 214, 193, .28), inset 0 0 18px rgba(61, 214, 193, .18); }
+.pads-pad.pads-band .pads-n { color: var(--teal); }
+.pads-pad.pads-here { border-color: var(--gold); }
+.pads-pad.pads-down { transform: scale(.96); border-color: var(--gold-hi); opacity: 1;
+                      background: linear-gradient(to bottom, #6B5220 0%, #4A3A1C 55%, #2F2616 100%); }
+.pads-nowcell { border-radius: 14px; border: 1.5px dashed var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center; }
+.pads-now-l { font: 500 13px/1.1 var(--body); color: var(--muted); white-space: nowrap; }
+.pads-now { font: 700 24px/1 var(--display); color: var(--muted); }
+.pads-has-now .pads-nowcell { border-style: solid; border-color: var(--gold-line); background: var(--gold-card); }
+.pads-has-now .pads-now { color: var(--gold); }
+
+/* wide screens (a phone on its side, a tablet): each row in one line */
+@container (min-width: 600px) {
+  .pads-top { flex-direction: row; align-items: stretch; }
+  .pads-seg { flex: 0 0 240px; }
+  .pads-status { flex: 1; height: auto; min-height: 52px; }
+  .pads-row1 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .pads-row2 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .pads-chords > .pads-hint { min-height: 0; }
+  /* the piano: zoom buttons and "Stay in key" share one line, so the keys get the height */
+  .pads-root[data-view="keys"] .pads-keys { display: grid; grid-template-columns: minmax(300px, 2fr) 3fr; grid-template-rows: auto minmax(0, 1fr); column-gap: 16px; }
+  .pads-zoom { grid-area: 1 / 1; }
+  .pads-foot { grid-area: 1 / 2; }
+  .pads-kb { grid-area: 2 / 1 / 3 / 3; min-height: 96px; }
+}
+
+/* zoom piano */
+.pads-zoom { flex: none; display: flex; gap: 8px; align-items: stretch; }
+.pads-zb { flex: none; width: 48px; min-height: 48px; border-radius: 12px; background: var(--card); border: 1px solid var(--line);
+           font: 700 22px/1 var(--display); display: inline-flex; align-items: center; justify-content: center; touch-action: none; }
+.pads-zb:active { filter: brightness(1.3); }
+.pads-zb[disabled] { opacity: .35; }
+.pads-zlabel { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.2; }
+.pads-zlabel b { font: 700 15px/1.2 var(--display); }
+.pads-zlabel span { font-size: 13px; color: var(--muted); }
+.pads-kb { flex: 1; min-height: 120px; position: relative; overflow: hidden; background: #000; touch-action: none;
+           border-radius: 12px; margin: 0 calc(-1 * var(--pads-bleed, 0px)); }
+.pads-wk, .pads-bk { position: absolute; top: 0; touch-action: none; }
+/* a key outside the song's key is plainly grey; a key that fits is ivory */
+.pads-wk { height: 100%; background: #6F6A63; border-right: 1px solid #1c1a18; border-radius: 0 0 5px 5px;
+           display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; font: 600 13px/1 var(--body); color: #26231F; }
+.pads-wk span { pointer-events: none; }
+.pads-wk.pads-fit { background: linear-gradient(to bottom, #DCD4C6 0%, #F7F1E6 70%, #FFFBF2 100%); color: #5F564C; }
+.pads-wk.pads-chd { background: linear-gradient(to bottom, #E0A52F 0%, #F5B841 70%, #FFD27A 100%); color: #5a3f08; }
+.pads-bk { height: 58%; z-index: 2; background: #0B0A09; border: 1px solid #000; border-top: 0; border-radius: 0 0 5px 5px; }
+/* A black key is narrow by nature (it must leave the white keys on both sides visible). Its touch area is wider
+   than its picture: it reaches out over the top of the white keys beside it, as far as it can without meeting
+   the next black key's. Lower down, where the white keys are full width, nothing changes. */
+.pads-bk::before { content: ""; position: absolute; top: 0; bottom: 0; left: -14%; right: -14%; }
+.pads-bk::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 8px; height: 5px; border-radius: 3px; background: transparent; }
+.pads-bk.pads-fit { background: linear-gradient(to bottom, #2B2622, #4A4138); }
+.pads-bk.pads-fit::after { background: #F2EEE8; }                     /* an ivory mark: this black key fits */
+.pads-bk.pads-chd { background: linear-gradient(to bottom, #6E5116, #B8862B); }
+.pads-bk.pads-chd::after { background: var(--gold-hi); }
+.pads-wk.pads-on, .pads-bk.pads-on { background: var(--teal); }
+.pads-foot { flex: none; display: flex; align-items: center; gap: 10px; min-height: 54px; }
+.pads-foot .pads-stay { flex: none; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-weight: 600; font-size: 14px; }
+.pads-foot .pads-stay.on { background: var(--teal-pill); border-color: var(--teal-line); color: var(--teal); }
+.pads-khint { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .pads-pad { transition: none; } }

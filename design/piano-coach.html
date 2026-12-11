@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0E0D0C">
+<title>Piano coach (preview)</title>
+<!--
+  PIANO COACH PREVIEW. This page plays the REAL engine (../js/*.js) and keeps no copy of the music: the song,
+  its chords, key, tempo and solo all come from the engine. It shows and plays ideas for the piano; it does not
+  listen to or grade your playing. Built for a phone first: one column, big buttons, a small playable keyboard
+  fixed to the bottom of the screen. The logic is in piano-coach.js; its check is test/coach-check.js.
+-->
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --bg: #0E0D0C; --card: #1A1816; --card2: #24211E; --line: #34302B; --ink: #F2EEE8; --ink2: #C9C3BA;
+  --gold: #F5B841; --gold-card: #2A2111; --gold-line: #5C4517; --teal: #3DD6C1; --teal-card: #10201E; --teal-line: #1F4A44; --coral: #FF7A59;
+  --keys-h: 112px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); overflow-x: hidden;
+  font: 16px/1.4 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  padding-bottom: calc(var(--keys-h) + 34px + env(safe-area-inset-bottom, 0px)); }
+button, select { font: inherit; color: inherit; }
+main { max-width: 720px; margin: 0 auto; padding: 0 12px; }
+h1 { font-size: 24px; font-weight: 650; margin: 0; }
+h2 { font-size: 19px; font-weight: 650; margin: 0 0 2px; }
+h3 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.2px; color: var(--ink2); margin: 18px 0 8px; }
+p { margin: 0 0 10px; } .sub { color: var(--ink2); font-size: 14px; }
+section { margin-top: 26px; scroll-margin-top: 150px; }
+.intro { padding: calc(14px + env(safe-area-inset-top, 0px)) 0 4px; }
+.intro .row { display: flex; align-items: center; gap: 10px; }
+.intro a { margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 22px; color: var(--ink2); font-size: 14px; text-decoration: none; white-space: nowrap; }
+.promise { margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--gold-line); background: var(--gold-card); border-radius: 12px; font-size: 14px; color: var(--ink); }
+.btn { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); cursor: pointer; }
+.btn.on { background: var(--gold); border-color: var(--gold); color: #1a1208; font-weight: 600; }
+.btn.go { border-color: var(--teal-line); background: var(--teal-card); color: var(--teal); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* the bar that stays at the top: Play, the song, the chord right now */
+.topbar { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); margin: 10px -12px 0; padding: 8px 12px; }
+.topbar .row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+#play { flex: none; width: 60px; height: 60px; border-radius: 50%; border: 2px solid var(--gold); background: transparent; color: var(--gold); font-weight: 650; cursor: pointer; }
+#play.on { background: var(--gold); color: #1a1208; }
+.songbox { flex: 1; min-width: 0; } .songbox b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.songbox small { display: block; color: var(--ink2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chordline { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; min-width: 0; }
+#nowChord { font-size: 28px; font-weight: 650; color: var(--coral); line-height: 1; }
+#nextChord { color: var(--teal); font-size: 14px; white-space: nowrap; } #where { color: var(--ink2); font-size: 13px; margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jump { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.jump a { display: flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); text-decoration: none; font-size: 14px; }
+
+/* a small drawn keyboard that only shows notes (the playable one is at the bottom) */
+.mini { position: relative; height: 54px; border-radius: 0 0 6px 6px; overflow: hidden; margin-top: 8px; }
+.mini i { position: absolute; top: 0; display: block; }
+.mini .w { height: 100%; background: #8d857b; border: 1px solid #14110f; border-radius: 0 0 4px 4px; }
+.mini .b { height: 60%; background: #2b2622; border: 1px solid #000; border-radius: 0 0 3px 3px; z-index: 2; }
+.mini .w.lit { background: #fff3d6; box-shadow: inset 0 -12px 0 var(--gold); } .mini .b.lit { background: var(--gold); }
+.mini .w.scale { background: #eafbf8; } .mini .b.scale { background: #7fdccf; }
+.mini .w.safe { background: #fff3d6; box-shadow: inset 0 -12px 0 var(--gold); } .mini .b.safe { background: var(--gold); }
+.mini .root::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--coral); }
+
+/* 1. this song's chords */
+.loop { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 8px 0 10px; }
+.loop span { border: 1px solid var(--line); border-radius: 8px; padding: 6px 4px; text-align: center; font-size: 14px; color: var(--ink2); background: var(--card); }
+.loop span small { display: block; font-size: 11px; } .loop span.now { border-color: var(--coral); color: var(--ink); background: #2a1712; }
+.chords { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) { .chords { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.chord { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px 12px; }
+.chord .head { display: flex; align-items: baseline; gap: 10px; } .chord .name { font-size: 22px; font-weight: 650; }
+.chord .notes { color: var(--ink2); font-size: 15px; } .chord .bars { color: var(--ink2); font-size: 12px; margin-left: auto; text-align: right; }
+.chord .badge { display: none; font-size: 12px; font-weight: 650; border-radius: 999px; padding: 1px 10px; }
+.chord.now { border-color: var(--coral); background: #2a1712; } .chord.now .name { color: var(--coral); }
+.chord.now .badge { display: inline-block; background: var(--coral); color: #1a0d08; }
+.chord.next { border-color: var(--teal-line); border-style: dashed; } .chord.next .badge { display: inline-block; background: var(--teal-card); color: var(--teal); border: 1px solid var(--teal-line); }
+
+/* 2. the scale in every key */
+.keys12 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.keys12 .btn { padding: 0; } .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.scalebox { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 10px; }
+.scalebox .title { font-size: 20px; font-weight: 650; }
+.degrees { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+.degrees span { border: 1px solid var(--line); border-radius: 8px; text-align: center; padding: 5px 0 3px; font-weight: 600; background: var(--card2); }
+.degrees span small { display: block; font-size: 10px; font-weight: 400; color: var(--ink2); min-height: 14px; }
+.degrees span.safe { border-color: var(--gold-line); background: var(--gold-card); color: var(--gold); } .degrees span.safe small { color: var(--gold); }
+.legend { font-size: 13px; color: var(--ink2); margin-top: 8px; } .legend b { color: var(--gold); font-weight: 600; }
+.built { list-style: none; margin: 8px 0 0; padding: 0; }
+.built li { display: flex; gap: 8px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.built li b { min-width: 74px; } .built li span { color: var(--ink2); } .built li em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--teal); white-space: nowrap; }
+.built li.sour b, .built li.sour span { color: #8d857b; } .built li.sour em { color: #8d857b; }
+.rowbtns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } #scaleMsg { font-size: 13px; color: var(--ink2); margin-top: 6px; min-height: 18px; }
+
+/* 3 and 4. a bar drawn as 16 steps: two rows of 8 on a phone, one row of 16 when there is room */
+.g16 { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px 2px; margin-top: 8px; }
+@media (min-width: 640px) { .g16 { grid-template-columns: repeat(16, minmax(0, 1fr)); } }
+.g16 .st { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.g16 .st b { font-size: 13px; font-weight: 600; height: 18px; white-space: nowrap; }
+.g16 .st u { display: block; width: 100%; height: 16px; border-radius: 3px; background: var(--card2); border: 1px solid var(--line); text-decoration: none; }
+.g16 .st s { font-size: 10px; color: var(--ink2); text-decoration: none; height: 12px; }
+.g16 .st.beat u { border-left: 2px solid var(--ink2); }
+.g16 .hit.vx u { background: var(--teal); border-color: var(--teal); } .g16 .hit.vo u { background: #23806f; border-color: #23806f; }
+.g16 .hit.vs u { background: #1f5148; border-color: #1f5148; } .g16 .hit.vg u { background: #1f5148; border-color: #1f5148; height: 7px; margin-top: 9px; }
+.g16 .st.sounding u { background: var(--gold); border-color: var(--gold); } .g16 .st.sounding b { color: var(--gold); }
+.rcards { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+.rcard { display: block; width: 100%; text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 12px; cursor: pointer; min-height: 88px; }
+.rcard .words { font-size: 19px; font-weight: 650; } .rcard .tip { display: block; font-size: 13px; color: var(--ink2); margin-top: 2px; }
+.rcard .band { display: inline-block; margin-top: 6px; font-size: 12px; color: var(--gold); border: 1px solid var(--gold-line); background: var(--gold-card); border-radius: 999px; padding: 1px 10px; }
+.rcard .say { display: block; font-size: 13px; color: var(--teal); min-height: 18px; margin-top: 6px; }
+.rcard.waiting { border-color: var(--teal-line); border-style: dashed; } .rcard.playing { border-color: var(--teal); }
+
+/* 4. ready-made solo */
+.solobar { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px 10px; margin-top: 8px; }
+.solobar .lab { font-size: 13px; color: var(--ink2); } .solobar .lab b { color: var(--ink); } .solobar.rest .lab { font-style: italic; }
+.solobar.playing { border-color: var(--teal); }
+#soloMsg { font-size: 13px; color: var(--teal); min-height: 18px; margin-top: 6px; }
+
+/* the playable keyboard, fixed to the bottom of the screen */
+.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: #0a0908; border-top: 1px solid var(--line); padding: 4px 0 env(safe-area-inset-bottom, 0px); }
+.dock .cap { max-width: 720px; margin: 0 auto; padding: 0 8px 3px; font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dock .cap b { color: var(--gold); font-weight: 600; } .dock .cap em { color: var(--teal); font-style: normal; }
+#keys { position: relative; height: var(--keys-h); max-width: 720px; margin: 0 auto; user-select: none; -webkit-user-select: none; touch-action: none; overflow: hidden; }
+.wk, .bk { position: absolute; top: 0; cursor: pointer; }
+.wk { height: 100%; background: #b9aea0; border: 1px solid #1a1410; border-radius: 0 0 5px 5px; }
+.wk span { position: absolute; bottom: 3px; left: 0; right: 0; text-align: center; font-size: 10px; color: #6d6156; pointer-events: none; }
+.bk { height: 60%; background: #4a413a; border-radius: 0 0 4px 4px; z-index: 2; border: 1px solid #000; }
+.wk.fits { background: #fff7e8; } .bk.fits { background: #1a1410; }
+.wk.chord { box-shadow: inset 0 -16px 0 var(--gold); } .bk.chord { box-shadow: inset 0 -12px 0 var(--gold); }
+.wk.band, .bk.band { background: var(--teal) !important; }
+.wk.on, .bk.on { background: var(--coral) !important; }
+footer { margin-top: 26px; font-size: 12px; color: var(--ink2); }
+</style>
+</head>
+<body>
+<main>
+  <div class="intro">
+    <div class="row"><h1>Piano coach</h1><a href="../home.html">All screens</a></div>
+    <p class="promise" id="promise">This page shows and plays ideas. It does not grade your playing yet.</p>
+  </div>
+
+  <div class="topbar" id="nowBar">
+    <div class="row">
+      <button id="play" aria-label="Play or stop the band">Play</button>
+      <div class="songbox"><b id="songName">-</b><small id="songTag"></small></div>
+      <button class="btn" id="newSong">New song</button>
+    </div>
+    <div class="chordline"><span id="nowChord">-</span><span id="nextChord"></span><span id="where">Press Play to hear the band.</span></div>
+  </div>
+
+  <nav class="jump" aria-label="Jump to a part of this page">
+    <a href="#chordsSec">Chords</a><a href="#scaleSec">Scales</a><a href="#rhythmSec">Rhythm</a><a href="#soloSec">Solo</a>
+  </nav>
+  <h3>Style of the band</h3>
+  <div class="chips" id="styles"></div>
+
+  <section id="chordsSec">
+    <h2>1. This song's chords</h2>
+    <p class="sub">The band changes chord every 2 bars and goes round these in a loop of 8 bars. Gold keys are the chord's notes; the dot is its home note.</p>
+    <div class="loop" id="loop"></div>
+    <div class="chords" id="chords"></div>
+  </section>
+
+  <section id="scaleSec">
+    <h2>2. The scale in every key</h2>
+    <p class="sub">Pick any of the 12 keys. A scale is the 7 notes a song uses. The band knows two kinds: minor, and dorian (a brighter minor).</p>
+    <div class="keys12" id="keys12"></div>
+    <div class="modes" id="modes"></div>
+    <div class="scalebox">
+      <div class="title" id="scaleTitle">-</div>
+      <div class="degrees" id="degrees"></div>
+      <div class="mini" id="scaleKeys" style="height:64px"></div>
+      <div class="legend"><b>Gold</b> = the 5 notes that are always safe. Pale = the other 2 notes of the scale. Dot = the home note.</div>
+      <h3 style="margin-top:14px">Chords built from this scale</h3>
+      <ul class="built" id="built"></ul>
+      <div class="rowbtns"><button class="btn" id="followBtn">Back to the song's key</button><button class="btn go" id="moveBand">Move the band to this key</button></div>
+      <div id="scaleMsg"></div>
+    </div>
+  </section>
+
+  <section id="rhythmSec">
+    <h2>3. Rhythm ideas</h2>
+    <p class="sub">Say the words out loud: the words are the rhythm. Tap a card to hear it on the piano, twice, starting on the band's next bar. It only uses notes of the chord that is playing, so it always fits. Each bar is 16 small steps; a line marks each of the 4 beats.</p>
+    <div id="rhythms"></div>
+  </section>
+
+  <section id="soloSec">
+    <h2>4. A ready-made solo</h2>
+    <p class="sub">This is the 8-bar solo the band itself plays in this song's Drop. Hear it on the piano and watch the keys at the bottom light up, one note at a time.</p>
+    <div class="rowbtns"><button class="btn go" id="soloBtn">Play the solo</button><button class="btn" id="slowBtn" aria-pressed="false">Half speed: off</button></div>
+    <div id="soloMsg"></div>
+    <div id="solo"></div>
+  </section>
+
+  <footer>Preview. Everything here is read from the same engine that plays the music; nothing is sent anywhere.</footer>
+</main>
+
+<div class="dock">
+  <div class="cap" id="keysCap"><b>Gold</b> = this chord · light = in the key · <em>teal</em> = the coach</div>
+  <div id="keys"></div>
+</div>
+
+<script src="../js/composer.js"></script>
+<script src="../js/instruments.js"></script>
+<script src="../js/mixer.js"></script>
+<script src="../js/piano.js"></script>
+<script src="piano-coach.js"></script>
+</body>
+</html>

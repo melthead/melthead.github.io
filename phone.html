@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0D0C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Melthead</title>
+<!--
+  phone.html — the phone app. It DJs itself; you steer.
+  Four tabs along the bottom: Play (the whole app for most evenings), Songs (what played, what is next, what the DJ
+  would pick), Piano (play along), Mix (key, tempo, the four ways to change song, every instrument).
+  There is no FX tab on purpose: its engine does not exist yet, and this page has no control that does nothing.
+  The look comes from css/phone.css (shared with kid mode). Only what is special to this page is styled here.
+  All behaviour is in js/phone.js; the DJ's choosing is in js/dj-brain.js; sound goes through js/phone-audio.js.
+-->
+<link rel="stylesheet" href="css/phone.css">
+<link rel="stylesheet" href="css/pads.css">
+<style>
+  /* Nothing on this page is smaller than 13 px (the shared sheet has two 12 px labels). */
+  .label { font-size: 13px; letter-spacing: 1.1px; }
+  .tabbar button { font-size: 13px; }
+  .label.gold { color: var(--gold); } .label.teal { color: var(--teal); }
+  .screen { gap: 12px; padding-top: 10px; }
+  .screen > * { flex-shrink: 0; }                 /* a short screen scrolls; it never squashes a button under 44 px */
+  .screen > .label { margin-top: 6px; }
+  .chips { scroll-padding: 0 16px; }              /* the first chip lines up with the cards instead of touching the screen edge */
+  .cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  [hidden] { display: none !important; }
+
+  /* ---- header ---- */
+  .top { min-height: 44px; }
+  .wordmark { font: 700 19px/1 var(--display); letter-spacing: 4px; color: var(--ink); }
+  .wordmark b { color: var(--gold); font-weight: 700; }
+  .pill .led { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .pill.on .led { background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+  .round { font: 700 17px/1 var(--display); color: var(--ink2); }
+
+  /* ---- Play: now playing ---- */
+  .now { flex: 1 0 auto; display: flex; flex-direction: column; padding: 16px 16px 14px;
+         background: linear-gradient(180deg, #221C12 0%, var(--card) 46%); border-color: var(--line); }
+  .now-name { font: 700 30px/1.08 var(--display); letter-spacing: -0.4px; margin-top: 6px; }
+  .now-sub { font-size: 14px; color: var(--ink2); margin-top: 6px; }
+  .vizbox { flex: 1; min-height: 64px; position: relative; margin: 10px 0 8px; }
+  .vizbox canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .transport { display: flex; align-items: center; gap: 14px; }
+  .playbig { width: 64px; height: 64px; border-radius: 50%; background: var(--gold); color: #1A1206; flex: none;
+             display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 22px rgba(245, 184, 65, .28); }
+  .playbig:active { background: var(--gold-hi); transform: scale(.97); }
+  .playbig svg { width: 26px; height: 26px; fill: currentColor; }
+  .sec-name { font: 700 19px/1.15 var(--display); }
+  .map { display: flex; gap: 3px; margin-top: 14px; }
+  .map .seg { display: flex; flex-direction: column; gap: 6px; }
+  .map .bar { height: 8px; border-radius: 4px; background: var(--seg); overflow: hidden; }
+  .map .bar i { display: block; height: 100%; width: 0; background: var(--gold); border-radius: 4px; }
+  .map .seg span { font-size: 13px; color: var(--muted); text-align: center; letter-spacing: -0.2px; white-space: nowrap; }
+  .map .seg.on span { color: var(--gold); font-weight: 600; }
+  .map .seg.done .bar i { background: var(--gold-line); }
+
+  /* ---- Play: up next ---- */
+  .next { padding: 12px 14px; }
+  .count { font-size: 14px; font-weight: 600; color: var(--teal); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mixprog { height: 3px; border-radius: 2px; background: var(--teal-line); margin: 8px 0 8px; overflow: hidden; }
+  .mixprog i { display: block; height: 100%; width: 0; background: var(--teal); }
+  .next-name { font: 700 20px/1.2 var(--display); }
+  .next-why { font-size: 13px; color: var(--teal-ink); line-height: 1.3; }
+  .btn.sm { min-height: 44px; padding: 0 14px; border-radius: 12px; font-size: 14px; background: var(--teal-pill); border-color: var(--teal-line); color: var(--teal-ink); flex: none; }
+  .btn svg, .pill svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .row > .btn.grow { padding: 0 6px; white-space: nowrap; }
+  .acts { gap: 8px; } .acts .btn { gap: 6px; }
+  @media (max-width: 379px) { .acts .btn { font-size: 15px; } }
+  .btn.loved { background: var(--gold-card); border-color: var(--gold-line); color: var(--gold); }
+  .btn.loved svg { fill: var(--gold); }
+  .btn.busy { border-color: var(--gold-hi); box-shadow: 0 0 0 2px rgba(255, 210, 122, .35); }
+  .pill.now-style { border-color: var(--gold-line); color: var(--gold); background: var(--gold-card); }
+  .pill.next-style { border-color: var(--teal-line); color: var(--teal); background: var(--teal-pill); }
+
+  /* ---- mini player (Songs, Piano, Mix) ---- */
+  .mini { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 8px; border-radius: 16px; background: var(--card); border: 1px solid var(--line2); }
+  .mini .mplay { width: 44px; height: 44px; border-radius: 50%; background: var(--gold); color: #1A1206; flex: none; display: flex; align-items: center; justify-content: center; }
+  .mini .mplay svg { width: 18px; height: 18px; fill: currentColor; }
+  .mini .mname { font: 700 15px/1.2 var(--display); }
+  .mini .msub { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .mini .msub.lead { color: var(--gold); }
+  .mini .btn { min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 14px; flex: none; }
+
+  /* ---- Songs ---- */
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .srow { display: flex; align-items: stretch; gap: 8px; }
+  .smain { flex: 1; min-height: 56px; display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line2); }
+  .smain:active { filter: brightness(1.25); }
+  .smain .t { font-weight: 600; font-size: 15px; line-height: 1.25; }
+  .smain .s { font-size: 13px; color: var(--muted); line-height: 1.3; }
+  .srow.dim .smain { background: none; } .srow.dim .t { color: var(--ink2); font-weight: 500; }
+  .tag { font-size: 13px; font-weight: 700; letter-spacing: .8px; color: var(--teal); border: 1px solid var(--teal-line); background: var(--teal-pill); border-radius: 8px; padding: 3px 7px; flex: none; }
+  .kind { font-size: 13px; font-weight: 600; color: var(--gold); }
+  .side { width: 48px; min-height: 56px; border-radius: 14px; border: 1px solid var(--line2); background: var(--card); display: flex; align-items: center; justify-content: center; color: var(--muted); flex: none; }
+  .side svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .card .big { font: 700 20px/1.2 var(--display); margin-top: 4px; }
+  .empty { font-size: 13px; color: var(--muted); padding: 2px 2px 0; }
+
+  /* ---- Piano ---- */
+  .keybig { font: 700 34px/1.05 var(--display); letter-spacing: -0.5px; }
+  .chordnow { font: 700 26px/1.1 var(--display); color: var(--gold); }
+  /* --pads-bleed lets the piano keys run through the screen's 16 px side margins to the edges: on a 360 px phone
+     that is what makes each of the 8 white keys 45 px wide instead of 41. */
+  #padsMount { flex: 1 0 auto; min-height: 260px; display: flex; flex-direction: column; --pads-bleed: 16px; }
+  #padsMount.fallback { align-items: center; justify-content: center; border: 1px dashed var(--line); border-radius: 16px; color: var(--muted); font-size: 14px; }
+
+  /* ---- Mix ---- */
+  .keys { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .keys button { min-height: 44px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); font-weight: 600; }
+  .keys button.on { background: var(--gold); border-color: var(--gold); color: #1A1206; }
+  .keys button.pending { border: 1px dashed var(--gold); color: var(--gold); }
+  .bpm { flex: 1; text-align: center; font: 700 26px/1 var(--display); font-variant-numeric: tabular-nums; }
+  .bpm small { font: 500 13px var(--body); color: var(--muted); margin-left: 4px; }
+  .step { width: 56px; font-size: 22px; }
+  #tempo { width: 100%; }
+  .exits { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .exit { min-height: 68px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); padding: 10px 12px; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+  .exit b { font: 700 17px/1.2 var(--display); } .exit span { font-size: 13px; color: var(--muted); line-height: 1.25; }
+  .exit.active { border-color: var(--gold); background: var(--gold-card); } .exit.active b { color: var(--gold); }
+  .exit:active { filter: brightness(1.25); }
+  .lrow { display: grid; grid-template-columns: 10px 88px 1fr 56px; gap: 10px; align-items: center; min-height: 48px; }
+  .lrow .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--seg); }
+  .lrow .nm { font-size: 14px; font-weight: 600; }
+  .lrow.rest .nm { color: var(--muted); font-weight: 500; }
+  .lrow input { width: 100%; }
+  /* an instrument silenced by something other than its own slider: the row dims and one line says what did it */
+  .lrow.silenced .nm, .lrow.silenced input { opacity: .4; }
+  .lrow .why { grid-column: 2 / -1; font-size: 13px; line-height: 1.2; color: var(--gold); margin: -8px 0 8px; }
+  .force { width: 56px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 14px; font-weight: 600; color: var(--ink2); }
+  .force.is-on { background: var(--teal-pill); border-color: var(--teal-line); color: var(--teal); }
+  .force.is-off { background: #2A1416; border-color: #5C2327; color: #FF8A8E; }
+  .group { display: flex; flex-direction: column; }
+
+  /* ---- guide ---- */
+  #guide { overflow: hidden; gap: 0; padding-bottom: 0; }
+  .gbody { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px; }
+  .gh1 { font: 700 30px/1.1 var(--display); letter-spacing: -0.4px; margin: 2px 0 4px; }
+  .gcard { display: flex; gap: 12px; align-items: flex-start; }
+  .gnum { width: 32px; height: 32px; border-radius: 50%; background: var(--gold); color: #1A1206; font: 700 16px/32px var(--display); text-align: center; flex: none; }
+  .gcard b { display: block; font: 700 17px/1.25 var(--display); } .gcard span { font-size: 14px; color: var(--ink2); }
+  .gnote { font-size: 14px; color: var(--ink2); }
+  .gwarn { font-size: 14px; color: var(--gold-hi); border-left: 3px solid var(--gold-line); padding-left: 10px; }
+  .glink { color: var(--teal); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; align-self: flex-start; text-decoration: underline; text-underline-offset: 3px; }
+  .gfoot { flex: none; padding: 12px 0 calc(var(--sab) + 16px); background: var(--bg); border-top: 1px solid var(--line2); }
+  .gfoot .btn { width: 100%; }
+
+  /* ---- things that float ---- */
+  #toast { position: fixed; z-index: 40; left: calc(var(--sal) + 12px); right: calc(var(--sar) + 12px); top: calc(var(--sat) + 8px); pointer-events: none;
+           display: flex; justify-content: center; opacity: 0; transform: translateY(-8px); transition: opacity .18s, transform .18s; }
+  #toast.on { opacity: 1; transform: none; }
+  #toast span { background: #2B2723; border: 1px solid var(--line); color: var(--ink); border-radius: 14px; padding: 10px 14px; font-size: 14px; line-height: 1.3; box-shadow: 0 8px 28px rgba(0, 0, 0, .55); max-width: 420px; }
+  #resumeBar { flex: none; min-height: 52px; background: var(--gold); color: #1A1206; font-weight: 700; font-size: 16px; width: 100%; }
+
+  /* A short screen (a phone with the browser's bars showing): everything tightens so Next now stays on screen. */
+  @media (max-height: 740px) {
+    .screen { gap: 8px; padding-top: 6px; padding-bottom: 8px; }
+    .now { padding: 10px 14px; } .now-name { font-size: 24px; margin-top: 3px; } .now-sub { margin-top: 2px; }
+    .vizbox { min-height: 34px; margin: 5px 0; }
+    .playbig { width: 52px; height: 52px; } .map { margin-top: 8px; } .map .seg { gap: 4px; }
+    .next { padding: 8px 14px; } .mixprog { margin: 5px 0 4px; }
+    #tab-play .btn { min-height: 44px; } #tab-play .btn.big { min-height: 50px; }
+  }
+  .btn.dim { opacity: .45; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ================= PLAY ================= -->
+  <section class="screen on" id="tab-play" aria-label="Play">
+    <header class="row top">
+      <div class="wordmark">MELT<b>HEAD</b></div><span class="grow"></span>
+      <button class="pill on" id="autoBtn" data-control="automix" aria-pressed="true"><i class="led"></i><span id="autoTxt">Auto DJ: On</span></button>
+      <button class="round" id="helpBtn" data-control="guide-open" aria-label="How it works">?</button>
+    </header>
+
+    <div class="card now">
+      <div class="label gold" id="nowLabel">First up</div>
+      <div class="now-name cut" id="nowName"></div>
+      <div class="now-sub cut" id="nowSub"></div>
+      <div class="vizbox"><canvas id="viz" aria-hidden="true"></canvas></div>
+      <div class="transport">
+        <button class="playbig" id="playBtn" data-control="play" aria-label="Play"></button>
+        <div class="grow"><div class="sec-name" id="secName">Intro</div><div class="hint cut" id="secWhere">Press play to start</div></div>
+      </div>
+      <div class="map" id="map" aria-hidden="true"></div>
+    </div>
+
+    <div class="card teal next">
+      <div class="row"><div class="label teal grow cut" id="nextLabel">Up next · Auto</div><div class="count" id="nextCount" aria-live="off"></div></div>
+      <div class="mixprog"><i id="mixProg"></i></div>
+      <div class="next-name cut" id="nextName"></div>
+      <div class="row" style="margin-top:6px">
+        <div class="next-why grow" id="nextWhy"></div>
+        <button class="btn sm" id="skipBtn" data-control="skip-next" aria-label="Skip the next song. The DJ will not suggest it again.">Skip</button>
+        <button class="btn sm" id="changeBtn" data-control="change-next" aria-label="Choose a different next song">Change</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn grow" id="calmerBtn" data-control="calmer"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>Calmer</button>
+      <button class="btn grow" id="moreBtn" data-control="more-energy"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>More energy</button>
+    </div>
+    <div class="row acts">
+      <button class="btn big grow" id="notBtn" data-control="not-this"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>Not this</button>
+      <button class="btn big primary grow" id="nextBtn" data-control="next-now" style="flex:1.25"><svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7z"/><path d="M19 5v14"/></svg>Next now</button>
+      <button class="btn big grow" id="loveBtn" data-control="love" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/></svg><span id="loveTxt">Love it</span></button>
+    </div>
+    <div class="chips" id="styles" role="group" aria-label="Styles"></div>
+  </section>
+
+  <!-- ================= SONGS ================= -->
+  <section class="screen" id="tab-songs" aria-label="Songs">
+    <header class="row top">
+      <h1 class="h1 grow">Songs</h1>
+      <button class="pill" id="surpriseBtn" data-control="surprise"><svg viewBox="0 0 24 24"><path d="M4 7h3l10 10h3M4 17h3l3-3M14 10l3-3h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>Surprise me</button>
+    </header>
+    <div class="mini-slot"></div>
+    <div class="label" id="playedLabel">Played</div>
+    <div class="list" id="playedList"></div>
+    <div class="card gold"><div class="label gold">Now playing</div><div class="big cut" id="songsNow"></div><div class="hint cut" id="songsNowSub"></div></div>
+    <div class="card teal"><div class="row"><div class="label teal grow cut" id="songsNextLabel">Up next</div><div class="count" id="songsCount"></div></div><div class="big cut" id="songsNext"></div><div class="next-why" id="songsNextWhy"></div></div>
+    <div class="label">Then, the DJ's picks · tap to play next</div>
+    <div class="list" id="pickList"></div>
+    <div class="label">Loved</div>
+    <div class="list" id="lovedList"></div>
+    <div id="hiddenBox" hidden>
+      <div class="row"><div class="hint grow" id="hiddenTxt"></div><button class="btn sm" id="forgiveBtn" data-control="forgive" style="background:var(--card);border-color:var(--line);color:var(--ink)">Bring back</button></div>
+    </div>
+  </section>
+
+  <!-- ================= PIANO ================= -->
+  <section class="screen" id="tab-piano" aria-label="Piano">
+    <div class="mini-slot"></div>
+    <div class="row" style="align-items:stretch">
+      <div class="grow" style="align-self:center"><div class="label">You're in</div><div class="keybig" id="pianoKey"></div><div class="hint" id="pianoMode"></div></div>
+      <div class="card gold" style="min-width:132px"><div class="label gold">Chord now</div><div class="chordnow" id="pianoChord"></div></div>
+    </div>
+    <div class="row"><div class="label grow">Piano volume</div><div class="hint" id="pianoVolNum">160%</div></div>
+    <input type="range" id="pianoVol" data-control="piano-volume" min="0" max="250" step="5" value="160" aria-label="Piano volume">
+    <div id="padsMount"></div>
+  </section>
+
+  <!-- ================= MIX ================= -->
+  <section class="screen" id="tab-mix" aria-label="Mix">
+    <header class="row top"><h1 class="h1 grow">Mix</h1><div class="hint">for when you want to drive</div></header>
+    <div class="mini-slot"></div>
+
+    <div class="row"><div class="label grow">Key</div><div class="hint" id="keyNow"></div></div>
+    <div class="keys" id="keys"></div>
+
+    <div class="label">Tempo</div>
+    <div class="row">
+      <button class="btn step" id="tempoDown" data-control="tempo-down" aria-label="Slower">−</button>
+      <div class="bpm"><span id="bpmNum">124</span><small>BPM</small></div>
+      <button class="btn step" id="tempoUp" data-control="tempo-up" aria-label="Faster">+</button>
+    </div>
+    <input type="range" id="tempo" data-control="tempo" min="90" max="132" step="1" value="124" aria-label="Tempo">
+
+    <div class="label">Get to the next song</div>
+    <div class="exits">
+      <button class="exit" id="exCut" data-control="exit-cut"><b>Cut</b><span>next bar, echo out</span></button>
+      <button class="exit" id="exQuick" data-control="exit-quick"><b>Quick</b><span>4 bars, lands on the groove</span></button>
+      <button class="exit" id="exBlend" data-control="exit-blend"><b>Blend</b><span>16 bars, smooth</span></button>
+      <button class="exit" id="exWash" data-control="exit-wash"><b>Wash</b><span>2 bars of reverb</span></button>
+    </div>
+    <div class="hint">Auto DJ picks one of these for you. Tap to choose it yourself.</div>
+
+    <div id="layers"></div>
+    <div class="hint">Auto = the song decides when it plays. On = always. Off = never.</div>
+  </section>
+
+  <button id="resumeBar" data-control="resume" hidden>Tap to resume</button>
+
+  <nav class="tabbar" id="tabbar" aria-label="Tabs">
+    <button data-control="tab" data-tab="play" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.500l5.500 3.500-5.500 3.500z"/></svg>Play</button>
+    <button data-control="tab" data-tab="songs"><svg viewBox="0 0 24 24"><path d="M4 6h11M4 12h11M4 18h7"/><path d="M19 6v10"/><circle cx="17" cy="17" r="2.200"/></svg>Songs</button>
+    <button data-control="tab" data-tab="piano"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14M15 5v14M7.500 5v8M13.500 5v8M10.500 5v8M16.500 5v8"/></svg>Piano</button>
+    <button data-control="tab" data-tab="mix"><svg viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="9" r="2.200"/><circle cx="12" cy="15" r="2.200"/><circle cx="18" cy="8" r="2.200"/></svg>Mix</button>
+  </nav>
+</div>
+
+<!-- ================= GUIDE ================= -->
+<div class="sheet" id="guide" role="dialog" aria-labelledby="guideH">
+  <div class="gbody">
+    <div class="row"><div class="label gold grow">How it works · 30 seconds</div><button class="round" id="guideClose" data-control="guide-close" aria-label="Close">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <h1 class="gh1" id="guideH">It DJs itself. You steer.</h1>
+    <div class="card gcard"><div class="gnum">1</div><div><b>Press Play</b><span>It makes up a song, then blends into another, and another. You never have to touch it.</span></div></div>
+    <div class="card gcard"><div class="gnum">2</div><div><b>Steer with five buttons</b><span>Calmer, More energy, Not this, Next now, Love it. The DJ remembers what you love and stops suggesting what you don't.</span></div></div>
+    <div class="card gcard"><div class="gnum">3</div><div><b>Play along on the Piano tab</b><span>It shows the key and the chord of the moment, so what you play fits the song.</span></div></div>
+    <div class="gnote"><b>Songs</b> shows what played, what is next and what the DJ would pick. <b>Mix</b> is for when you want to drive: key, tempo, how one song changes to the next, and every instrument.</div>
+    <div class="gnote">Use headphones or a speaker. A phone's own speaker can't play the bass.</div>
+    <div class="gwarn">Bluetooth adds a delay you will feel when you play. For the Piano tab, use a cable or the phone's own speaker.</div>
+    <a class="glink" href="kids.html" data-control="kid-mode">Kid mode</a>
+  </div>
+  <div class="gfoot"><button class="btn big primary" id="guideStart" data-control="guide-start">Start the music</button></div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"><span id="toastTxt"></span></div>
+
+<script src="js/instruments.js"></script>
+<script src="js/composer.js"></script>
+<script src="js/extras.js"></script>
+<script src="js/mixer.js"></script>
+<script src="js/phone-audio.js"></script>
+<script src="js/dj-brain.js"></script>
+<!-- The chord pads and zoom piano come from another file. If it is missing, the Piano tab says so and the rest works. -->
+<script src="js/chords.js"></script>
+<script src="js/pads.js"></script>
+<script src="js/phone.js"></script>
+</body>
+</html>

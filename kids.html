@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0D0C">
+<title>Animal Band</title>
+<link rel="stylesheet" href="css/phone.css">
+<style>
+/* kids.html — kid mode. Page-only looks; the shared colours, buttons and sheets come from css/phone.css.
+   The idea: a toy with a lid. Ten animal friends switch the band's instruments on and off, eight rainbow
+   pads play notes that always fit the song, one big red button freezes the band, a turtle and a rabbit
+   change the speed. Nothing scrolls, nothing is small, and nothing here can get a child stuck. */
+.kid { height: 100vh; height: 100svh; display: grid; gap: 8px;
+       grid-template-columns: minmax(0, 1fr); grid-template-rows: 60px auto minmax(0, 1fr) 58px;
+       grid-template-areas: "top" "friends" "pads" "speed";
+       padding: calc(var(--sat) + 10px) calc(var(--sar) + 10px) calc(var(--sab) + 10px) calc(var(--sal) + 10px); }
+.top { grid-area: top; display: flex; gap: 8px; }
+.speed { grid-area: speed; display: flex; gap: 8px; }
+.friends { grid-area: friends; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.pads { grid-area: pads; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 8px; }
+
+/* big top buttons */
+.kbtn { flex: 1; border-radius: 18px; font: 800 20px/1 var(--display); display: flex; align-items: center; justify-content: center; gap: 8px;
+        touch-action: none; box-shadow: inset 0 -5px 0 rgba(0,0,0,.25); }
+.kbtn svg { width: 26px; height: 26px; flex: none; }
+.kbtn:active { filter: brightness(1.15); }
+#play { background: var(--gold); color: #1A1206; }
+#play.playing { background: #3A342D; color: var(--ink); }
+#freeze { flex: 1.35; background: var(--red); color: #fff; }
+/* frozen must be impossible to miss: the button turns ice blue and says Go!, and the whole band goes blue */
+#freeze.frozen { background: #3B82F6; animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: inset 0 -5px 0 rgba(0,0,0,.25), 0 0 0 5px rgba(59,130,246,.45); } }
+#lock { align-self: center; color: var(--muted); touch-action: none; }
+#lock svg { width: 20px; height: 20px; }
+
+/* animal friends: off = dim and grey, on = full colour inside a gold ring */
+.friend { height: clamp(64px, 10.5svh, 92px); border-radius: 16px; background: var(--card); border: 3px solid var(--line2);
+          display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 0 4px;
+          font: 700 13px/1 var(--body); color: var(--muted); touch-action: none; }
+.friend svg { flex: none; height: calc(100% - 22px); width: 100%; filter: grayscale(1); opacity: .5; transition: transform .1s ease-out; transform-origin: 50% 90%; }
+.friend.on { border-color: var(--gold); background: var(--gold-card); color: var(--gold-hi); box-shadow: 0 0 0 1px var(--gold); }
+.friend.on svg { filter: none; opacity: 1; }
+.friend.hit svg { transform: scale(1.16) translateY(-3px); transition-duration: .03s; }
+/* switched on but resting (the songbird only sings in some bars): slow breathing, so it never looks broken */
+.friend.wait svg { animation: breathe 2.4s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(.93); opacity: .7; } }
+.frozen .friend.on { border-color: #3B82F6; box-shadow: 0 0 0 1px #3B82F6; background: #10203A; color: #9CC3FF; }
+.frozen .friend.on svg { filter: grayscale(.8) brightness(.85); animation: none; }   /* asleep, not gone */
+
+/* rainbow pads, low notes at the bottom, like stairs */
+.pad { grid-row: var(--r); grid-column: var(--c); border-radius: 22px; background: var(--k); touch-action: none;
+       font: 800 34px/1 var(--display); color: rgba(0,0,0,.42); box-shadow: inset 0 -7px 0 rgba(0,0,0,.22);
+       transition: transform .08s, filter .08s; }
+.pad.down { transform: scale(.95); filter: brightness(1.3); box-shadow: inset 0 -2px 0 rgba(0,0,0,.22), 0 0 22px var(--k); }
+
+/* piano keys (a grown-up chooses them instead of the pads): white keys with a rainbow foot, black keys on top.
+   A key lights up in its own colour while held. Black keys are never narrower than a fingertip (44 px). */
+.keys { grid-area: pads; position: relative; display: none; grid-template-columns: repeat(var(--w, 8), minmax(0, 1fr)); gap: 4px; }
+.keysmode .pads { display: none; }
+.keysmode .keys { display: grid; }
+.key { touch-action: none; transition: transform .06s, filter .06s; }
+.key.white { grid-row: 1; grid-column: var(--c); border-radius: 6px 6px 18px 18px; background: #F2EEE8; box-shadow: inset 0 -16px 0 var(--k), inset 0 -22px 0 rgba(0,0,0,.08); }
+.key.black { position: absolute; top: 0; z-index: 1; height: 58%; width: max(44px, calc((100% - (var(--w, 8) - 1) * 4px) / var(--w, 8) * .62));
+             left: calc((100% + 4px) * var(--at) / var(--w, 8) - 2px); transform: translateX(-50%);
+             border-radius: 0 0 14px 14px; background: #1B1B1F; border: 2px solid #000; box-shadow: inset 0 -10px 0 var(--k); }
+.key.down { background: var(--k); filter: brightness(1.1); box-shadow: 0 0 22px var(--k); }
+.key.white.down { transform: translateY(3px); }
+.key.black.down { transform: translateX(-50%) translateY(3px); }
+#logSheet { z-index: 51; }
+#logText { white-space: pre-wrap; font: 500 14px/1.5 var(--body); color: var(--ink2); user-select: text; -webkit-user-select: text; }
+#grown .way-out .btn, #logSheet .way-out .btn { padding-left: 8px; padding-right: 8px; }
+/* turtle and rabbit */
+.pace { flex: 1; border-radius: 18px; background: var(--card); border: 3px solid var(--line2); display: flex; align-items: center; justify-content: center; gap: 8px;
+        font: 800 18px/1 var(--display); color: var(--ink2); touch-action: none; }
+.pace svg { height: 44px; width: 56px; flex: none; }
+.pace.on { border-color: var(--teal); background: var(--teal-card); color: var(--teal); box-shadow: 0 0 0 1px var(--teal); }
+
+#sparks { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+
+/* full-screen covers: start, "tap to keep playing", grown-up hold, all done */
+.cover { position: fixed; inset: 0; z-index: 40; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+         background: var(--bg); text-align: center;
+         padding: calc(var(--sat) + 16px) calc(var(--sar) + 16px) calc(var(--sab) + 16px) calc(var(--sal) + 16px); }
+.cover.on { display: flex; }
+#start .crew { display: flex; gap: 6px; justify-content: center; margin-bottom: 14px; }
+#start .crew svg { width: 58px; height: 58px; }
+#start .crew svg:nth-child(odd) { transform: translateY(8px); }
+#go { width: min(62vw, 52svh, 250px); height: min(62vw, 52svh, 250px); border-radius: 50%; background: var(--gold); color: #1A1206;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font: 800 32px/1 var(--display);
+      box-shadow: inset 0 -10px 0 rgba(0,0,0,.2), 0 0 0 10px var(--gold-card), 0 0 0 12px var(--gold-line); }
+#go svg { width: 38%; height: 38%; margin-left: 8%; }
+#go:active { filter: brightness(1.12); transform: scale(.97); }
+#paused { z-index: 60; background: rgba(14,13,12,.94); }
+#resume { width: min(84vw, 380px); min-height: 150px; border-radius: 28px; background: var(--gold); color: #1A1206; font: 800 26px/1.15 var(--display); padding: 16px; }
+
+/* the grown-up hold: two spots in OPPOSITE corners of the screen, both held for two seconds. They are that far
+   apart on purpose: one small hand cannot reach both, and a child alone cannot hold a phone and press two corners.
+   There is no moving hint and no filling ring: nothing here shows a child what to do, the words say it. */
+#gate { z-index: 45; background: rgba(14,13,12,.9); }
+.holdcard { width: min(100%, 420px); background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px 14px; display: flex; flex-direction: column; gap: 16px; }
+.spot { position: absolute; width: 72px; height: 72px; border-radius: 50%; touch-action: none;
+        background: var(--deep); border: 3px dashed var(--muted); color: var(--muted); display: flex; align-items: center; justify-content: center; }
+.spot[data-spot="0"] { top: calc(var(--sat) + 10px); left: calc(var(--sal) + 10px); }
+.spot[data-spot="1"] { bottom: calc(var(--sab) + 10px); right: calc(var(--sar) + 10px); }
+.spot svg { width: 28px; height: 28px; }
+.spot.down { border-style: solid; border-color: var(--teal); color: var(--ink); }
+/* the second step: a sum written in words, so it needs reading. Ten number buttons, each big enough for a thumb. */
+#sum { z-index: 58; background: rgba(14,13,12,.96); }
+#sum .holdcard { gap: 12px; }
+#sumAsk { font: 700 19px/1.25 var(--display); color: var(--ink); }
+#sumTyped { font: 800 26px/1 var(--display); color: var(--gold-hi); min-height: 26px; letter-spacing: 6px; }
+#sumKeys { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+#sumKeys .btn { min-height: 50px; padding: 0; font: 800 20px/1 var(--display); touch-action: manipulation; }
+.calm { font: 800 30px/1.2 var(--display); color: var(--gold-hi); }
+#done { z-index: 55; }
+#done svg.moon { width: 96px; height: 96px; }
+
+/* the grown-up sheet */
+#grown { z-index: 50; }
+#grown .opts { display: flex; gap: 8px; flex-wrap: wrap; }
+#grown .opts .pill { flex: 1; justify-content: center; min-width: 64px; }
+#grown p { margin: 0; }
+#grown .label { font-size: 13px; }
+#grown a.btn { text-decoration: none; color: var(--ink); }
+/* on a short screen the settings scroll, but the way out stays in reach at the bottom */
+#grown .way-out { position: sticky; bottom: 0; background: var(--bg); padding: 8px 0 2px; margin-top: auto; }
+
+/* phone on its side: everything in three rows, animals in one row, pads eight across and rising like stairs */
+@media (orientation: landscape) and (max-height: 520px) {
+  .kid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: 50px 84px minmax(0, 1fr);
+         grid-template-areas: "top speed" "friends friends" "pads pads"; gap: 6px;
+         padding: calc(var(--sat) + 8px) calc(var(--sar) + 10px) calc(var(--sab) + 8px) calc(var(--sal) + 10px); }
+  .friends { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .friend { height: 84px; }
+  .pads { grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 6px; }
+  .pad { grid-row: 1; grid-column: var(--n); align-self: end; height: calc(58% + var(--n) * 5.25%); }
+  .pace svg { height: 38px; width: 48px; }
+  .cover { gap: 10px; }
+  #start .crew svg { width: 44px; height: 44px; }
+  #go { width: min(46svh, 200px); height: min(46svh, 200px); font-size: 24px; }
+  .calm { font-size: 24px; }
+  #done svg.moon { width: 60px; height: 60px; }
+  #sum .holdcard { gap: 8px; padding: 12px 14px; }
+  #sumKeys .btn { min-height: 46px; }
+  /* settings side by side, so every button is on screen without scrolling */
+  #grown.on { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; }
+  #grown > .h1, #grown > .way-out { grid-column: 1 / -1; }
+}
+</style>
+</head>
+<body>
+<div class="kid" id="kid">
+  <div class="top">
+    <button class="kbtn" id="play" aria-label="Play or stop"></button>
+    <button class="kbtn" id="freeze">Freeze!</button>
+    <button class="round" id="lock" aria-label="For grown-ups"></button>
+  </div>
+  <div class="friends" id="friends"></div>
+  <div class="pads" id="pads"></div>
+  <div class="keys" id="keys"></div>
+  <div class="speed">
+    <button class="pace" id="slow" aria-label="Slow"></button>
+    <button class="pace" id="fast" aria-label="Fast"></button>
+  </div>
+</div>
+<canvas id="sparks"></canvas>
+
+<!-- Start: phones only let sound begin from a tap, so the first thing on the page is one giant button. -->
+<div class="cover on" id="start">
+  <div class="crew" id="crew"></div>
+  <button id="go" aria-label="Play"></button>
+</div>
+
+<!-- For grown-ups, step 1: the two circles in opposite corners, held together for two seconds. A resting palm,
+     one finger or one small hand cannot do it. -->
+<div class="cover" id="gate">
+  <div class="spot" data-spot="0"></div>
+  <div class="holdcard">
+    <div class="h1">For grown-ups</div>
+    <div class="hint">Hold the circles in the two corners, both at once, for 2 seconds.</div>
+    <button class="btn" id="gateClose">Back to playing</button>
+  </div>
+  <div class="spot" data-spot="1"></div>
+</div>
+
+<!-- For grown-ups, step 2: a sum in words. The numbers change every time; one wrong answer closes it. -->
+<div class="cover" id="sum">
+  <div class="holdcard">
+    <div class="h1">For grown-ups</div>
+    <div id="sumAsk"></div>
+    <div id="sumTyped" aria-live="polite"></div>
+    <div id="sumKeys"></div>
+    <button class="btn" id="sumClose">Back</button>
+  </div>
+</div>
+
+<div class="sheet" id="grown">
+  <div class="h1">Grown-up settings</div>
+  <div class="card">
+    <div class="label">Play on (both only play notes that fit the song)</div>
+    <div class="opts" id="playOpts" style="margin-top:10px">
+      <button class="pill" data-play="pads">Rainbow pads</button><button class="pill" data-play="keys">Piano keys</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="label">Loudest it can get</div>
+    <div class="opts" id="capOpts" style="margin-top:10px">
+      <button class="pill" data-cap="0.35">Quiet</button><button class="pill" data-cap="0.6">Medium</button><button class="pill" data-cap="0.85">Loud</button>
+    </div>
+    <p class="hint" style="margin-top:10px">This limits this page only. The phone's own volume buttons still work, so set those too.</p>
+  </div>
+  <div class="card">
+    <div class="label">Play timer</div>
+    <div class="opts" id="timerOpts" style="margin-top:10px">
+      <button class="pill" data-min="0">Off</button><button class="pill" data-min="5">5 min</button><button class="pill" data-min="10">10 min</button><button class="pill" data-min="15">15 min</button>
+    </div>
+    <p class="hint" style="margin-top:10px">When time is up the music fades out slowly and an "All done" screen stays until a grown-up holds the two corner circles and answers the sum. Reloading the page does not reset it.</p>
+  </div>
+  <div class="card">
+    <div class="label">Keep your child on this page</div>
+    <p class="hint" style="margin-top:8px">Android: turn on App pinning (Settings, Security), then pin this page. iPhone and iPad: turn on Guided Access (Settings, Accessibility), then triple-click the side or top button. On an iPad this also stops a whole hand on the glass from swiping to another app, which cuts the sound out.</p>
+  </div>
+  <div class="row way-out"><a class="btn big grow" id="toMixer" href="phone.html">Back to the mixer</a><button class="btn big grow" id="logOpen">How it went</button><button class="btn big primary grow" id="grownClose">Close</button></div>
+</div>
+
+<!-- The diary of play sessions (js/kid-log.js), behind the same lock as the settings. -->
+<div class="sheet" id="logSheet">
+  <div class="h1">How it went</div>
+  <p class="hint">A short note about each play session, newest first. Kept on this device only: nothing is sent anywhere.</p>
+  <div class="card"><div id="logText"></div></div>
+  <div class="row way-out"><button class="btn big grow" id="logCopy">Copy</button><button class="btn big grow" id="logClear">Clear</button><button class="btn big primary grow" id="logClose">Back</button></div>
+</div>
+
+<!-- Time is up. Calm, and only the grown-up hold and sum take it away. -->
+<div class="cover" id="done">
+  <svg class="moon" viewBox="0 0 64 64" aria-hidden="true"><path d="M44 8a26 26 0 1 0 12 36A21 21 0 0 1 44 8z" fill="#FFD27A"/><path d="M50 14l1.6 4.4L56 20l-4.4 1.6L50 26l-1.6-4.4L44 20l4.4-1.6z" fill="#F2EEE8"/></svg>
+  <div class="calm">All done!<br>Great playing.</div>
+  <div class="hint">Grown-up: hold the circles in the two corners, both at once, for 2 seconds.</div>
+  <div class="spot" data-spot="0"></div><div class="spot" data-spot="1"></div>
+</div>
+
+<!-- A phone call, an alarm or another app took the sound away. One big button brings it back. -->
+<div class="cover" id="paused"><button id="resume">Tap to keep playing</button></div>
+
+<script src="js/instruments.js"></script>
+<script src="js/composer.js"></script>
+<script src="js/mixer.js"></script>
+<script src="js/phone-audio.js"></script>
+<script src="js/kid-log.js"></script>
+<script src="js/kids.js"></script>
+</body>
+</html>

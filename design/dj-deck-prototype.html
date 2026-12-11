@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>DJ Deck (prototype)</title>
+<!--
+  DJ DECK PROTOTYPE. This page plays the REAL engine (../js/*.js). It keeps no copy of the music:
+  songs, notes, sections, chords, key and tempo all come from the engine, and every button sends its
+  action to the engine. Every control carries a data-control="..." tag; "Check wiring" presses each one
+  and reads the engine back (see CONTROLS in dj-deck.js).
+-->
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="dj-deck.css">
+</head>
+<body>
+
+<!-- ================= 1. HEADER ================= -->
+<header class="top">
+  <div class="brand"><b>DJ Deck</b><small>Afro House Mixer · prototype</small></div>
+  <button id="play" class="play" data-control="play" aria-label="Play or stop">Play</button>
+  <div class="master">
+    <label for="volume">Volume</label>
+    <input id="volume" type="range" min="0" max="100" value="80" data-control="master-volume">
+    <div class="meter" id="meter"><i></i></div>
+  </div>
+  <div class="beats" id="beats" title="The four beats of the bar"><i></i><i></i><i></i><i></i></div>
+  <div class="spacer"></div>
+  <div class="status" id="status">Press Play. Use wired speakers or headphones.</div>
+  <button class="btn hbtn" id="songsBtn" data-control="songs-open">Songs</button>
+  <button class="btn hbtn" id="addInstBtn" data-control="add-open">+ Add instrument</button>
+  <button class="btn hbtn check" id="checkBtn" data-control="check-wiring">Check wiring</button>
+</header>
+
+<main class="wrap">
+
+  <!-- ================= 2 + 3. DECKS AND THE MIXER IN THE MIDDLE ================= -->
+  <section class="decks">
+    <div class="deck deckA" id="deckA">
+      <div class="deckhead"><span class="decklabel">Deck A · now playing</span><span class="spacer"></span>
+        <button class="btn sm" data-control="like-now" id="likeNow">Like</button>
+        <button class="btn sm" data-control="not-now" id="notNow" title="Mark it, then mix out of it">Not this</button></div>
+      <div class="deckbody">
+        <canvas class="platter" id="platA" width="120" height="120"></canvas>
+        <div class="deckinfo">
+          <div class="songname gold" id="aName">-</div>
+          <div class="tag" id="aTag"></div>
+          <div class="stats">
+            <div><small>Key</small><b id="aKey">-</b></div>
+            <div><small>Tempo</small><b id="aBpm">-</b></div>
+            <div><small>Energy</small><b id="aEnergy">-</b></div>
+            <div><small>Chord</small><b class="coral" id="aChord">-</b></div>
+          </div>
+        </div>
+      </div>
+      <canvas class="wave" id="waveA" title="The whole song: red = kick and bass, gold = chords and tunes, teal = shakers and hats"></canvas>
+      <div class="maprow"><span class="where" id="aWhere">-</span><span class="spacer"></span><span class="countdown" id="aCount"></span></div>
+      <div class="map" id="mapA" title="Click a part to jump there on the next bar line"></div>
+      <div class="jumpmsg" id="jumpMsg"></div>
+      <div class="inNow"><small>In now</small><span id="inNow">Press Play to hear who is in.</span></div>
+    </div>
+
+    <div class="mixer">
+      <div class="mixlabel">Get me out of this song</div>
+      <button class="exit cut" data-control="exit-cut" id="exCut"><b>Cut</b><span>next bar, echo out</span></button>
+      <button class="exit quick" data-control="exit-quick" id="exQuick"><b>Quick mix</b><span>4 bars, lands on the groove</span></button>
+      <button class="exit smooth" data-control="exit-smooth" id="exSmooth"><b>Smooth blend</b><span>16 bars, from the next 8-bar mark</span></button>
+      <button class="exit wash" data-control="exit-wash" id="exWash"><b>Wash</b><span>2 bars of echo, then in</span></button>
+      <div class="mixprog"><i id="mixProg"></i></div>
+      <div class="mixmsg" id="mixMsg">Nothing mixing yet.</div>
+      <div class="energyrow">
+        <button class="btn" data-control="calmer" id="calmerBtn">Calmer</button>
+        <button class="btn" data-control="upbeat" id="upbeatBtn">More upbeat</button>
+      </div>
+      <div class="pickmsg" id="energyMsg"></div>
+      <label class="switch"><input type="checkbox" id="automix" checked data-control="automix"><span></span>Auto-mix at the end of each song</label>
+      <div class="pickexit"><small>Genre, Calmer and More upbeat mix in by</small>
+        <div class="seg" id="pickExit">
+          <button data-control="pick-exit" data-x="cut">Cut</button><button data-control="pick-exit" data-x="quick" class="on">Quick</button><button data-control="pick-exit" data-x="smooth">Smooth</button><button data-control="pick-exit" data-x="wash">Wash</button>
+        </div></div>
+    </div>
+
+    <div class="deck deckB" id="deckB">
+      <div class="deckhead"><span class="decklabel">Deck B · up next</span><span class="spacer"></span><span class="blendtag" id="blendTag"></span></div>
+      <div class="deckbody">
+        <canvas class="platter" id="platB" width="120" height="120"></canvas>
+        <div class="deckinfo">
+          <div class="songname teal" id="bName">-</div>
+          <div class="tag" id="bTag"></div>
+          <div class="stats">
+            <div><small>Plays in</small><b id="bKey">-</b></div>
+            <div><small>Tempo</small><b id="bBpm">-</b></div>
+            <div><small>Energy</small><b id="bEnergy">-</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="why" id="bWhy"></div>
+      <div class="then small" id="bThen"></div>
+      <canvas class="wave small" id="waveB"></canvas>
+      <div class="map next" id="mapB"></div>
+      <div class="small muted maphint">It plays in the key that is playing now, so the mix stays smooth.</div>
+    </div>
+  </section>
+
+  <!-- ================= 5. PIANO ================= -->
+  <section class="panel pianopanel">
+    <div class="rowf keyrow"><div class="keylabel" id="keyLabel">You're in -: light keys fit, gold = this chord</div><span class="nextchord" id="nextChord"></span></div>
+    <div id="pianoKeys"></div>
+    <div class="rowf pianobar">
+      <span class="hint">Play with the mouse, a MIDI keyboard, or computer keys <kbd>A</kbd>–<kbd>;</kbd> (white) and <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd> (black). <kbd>Z</kbd>/<kbd>X</kbd> octave, <kbd>Space</kbd> sustain. Teal flashes = notes the band is playing.</span>
+      <span class="spacer"></span>
+      <span class="small muted">Octave <b id="octave">0</b></span><span class="small gold" id="sustain"></span>
+      <label class="rowf small"><input type="checkbox" id="snap" data-control="piano-snap"> Stay in key</label>
+      <label class="rowf small">Piano volume <input id="pianoVol" type="range" min="0" max="150" value="100" data-control="piano-volume" style="width:100px"></label>
+      <button class="btn sm" id="midiBtn" data-control="midi-connect">Connect MIDI keyboard</button><span class="hint" id="midiMsg"></span>
+    </div>
+  </section>
+
+  <!-- ================= 4. GENRE, KEY, TEMPO ================= -->
+  <section class="gkt">
+    <div class="panel"><h2>Genre <span class="muted lc">pick one: a new song mixes in</span></h2><div class="chips" id="styles"></div><div class="pickmsg" id="genreMsg"></div></div>
+    <div class="panel"><h2>Key <span class="muted lc" id="modeLabel"></span></h2><div class="chips keys12" id="keys"></div></div>
+    <div class="panel"><h2>Tempo</h2><div class="rowf"><span class="big" id="bpm">-</span><span class="muted">beats per minute</span></div>
+      <input id="tempo" type="range" min="90" max="132" value="122" step="1" data-control="tempo" aria-label="Tempo"></div>
+  </section>
+
+  <!-- suggestions -->
+  <section class="panel">
+    <h2>Up next: three ideas <span class="spacer"></span><button class="btn sm" data-control="suggest-shuffle" id="shuffleBtn">Three different ones</button></h2>
+    <div class="sugs" id="sugs"></div>
+  </section>
+
+  <!-- ================= 6. TRACK VIEW ================= -->
+  <section class="panel trackpanel">
+    <h2>Track view <span class="muted lc">every instrument's notes, left to right · click a name to open it big</span><span class="spacer"></span>
+      <button class="btn sm" data-control="zoom-out" id="zoomOut" title="See more bars">Zoom −</button>
+      <button class="btn sm" data-control="zoom-in" id="zoomIn" title="See fewer bars, bigger">Zoom +</button>
+      <button class="btn sm" data-control="zoom-fit" id="zoomFit">Fit song</button>
+      <button class="btn sm on" data-control="follow" id="followBtn" title="Scroll along with the music">Follow</button></h2>
+    <div class="track" id="track">
+      <div class="lanenames" id="laneNames"></div>
+      <canvas id="trackCanvas"></canvas>
+    </div>
+    <div class="hint">Cmd + scroll (or Ctrl + scroll) zooms. Scroll sideways to move; that turns Follow off.</div>
+
+    <!-- close-up of one instrument: a piano roll you can edit -->
+    <div class="closeup" id="closeup" hidden>
+      <div class="rowf cuhead">
+        <b class="cutitle" id="cuTitle">-</b><span class="muted small" id="cuRange"></span><span class="spacer"></span>
+        <button class="btn sm" data-control="cu-prev" id="cuPrev">◀ Earlier</button>
+        <button class="btn sm" data-control="cu-now" id="cuNow">Go to now</button>
+        <button class="btn sm" data-control="cu-next" id="cuNext">Later ▶</button>
+        <span class="seg" id="cuBars"><button data-control="cu-bars" data-n="1">1 bar</button><button data-control="cu-bars" data-n="2">2</button><button data-control="cu-bars" data-n="4" class="on">4</button><button data-control="cu-bars" data-n="8">8</button></span>
+        <button class="btn sm" data-control="cu-close" id="cuClose">Close</button>
+      </div>
+      <div class="cubanner" id="cuBanner" hidden></div>
+      <div class="small muted">A change repeats every time this pattern plays (every bar for drums, bass and chords; every 2 bars for sparkles; every 8 for sax and the piano riff).
+        <label class="small" id="onlyBarWrap" hidden><input type="checkbox" id="onlyBar" data-control="cu-onlybar"> Only this bar</label></div>
+      <canvas id="cuCanvas"></canvas>
+      <div class="rowf cutools">
+        <span class="small" id="cuSel">Click a note to pick it. Click an empty spot to add a note there.</span><span class="spacer"></span>
+        <button class="btn sm" data-control="note-mute" id="nMute">Mute</button>
+        <button class="btn sm" data-control="note-unmute" id="nUnmute">Unmute</button>
+        <button class="btn sm" data-control="note-higher" id="nHigher">Higher</button>
+        <button class="btn sm" data-control="note-lower" id="nLower">Lower</button>
+        <button class="btn sm" data-control="note-louder" id="nLouder">Louder</button>
+        <button class="btn sm" data-control="note-softer" id="nSofter">Softer</button>
+        <button class="btn sm" data-control="note-undo" id="nUndo" title="Cmd+Z / Ctrl+Z">Undo</button>
+        <button class="btn sm warn" data-control="note-reset" id="nReset">Reset edits</button>
+      </div>
+      <div class="small muted" id="cuMsg"></div>
+    </div>
+  </section>
+
+  <!-- ================= 7. INSTRUMENT STRIP ================= -->
+  <section class="panel">
+    <h2>Instruments <span class="muted lc">light = playing a note · On / Song / Off · Volume · Tone · Room</span><span class="spacer"></span>
+      <button class="btn sm" data-control="all-on" id="allOn">Turn everything on</button>
+      <button class="btn sm" data-control="all-auto" id="allAuto">Let the song decide</button>
+      <span class="slots" id="slotsStrip"></span>
+      <button class="btn sm" data-control="add-open-strip" id="addInst2">+ Add instrument</button></h2>
+    <div class="strip" id="strip"></div>
+    <div class="soundpanel" id="soundPanel" hidden></div>
+  </section>
+
+  <footer class="muted small" id="foot">Prototype page. The music is made by the same engine as the main page; nothing here is pretend.</footer>
+</main>
+
+<!-- ================= 8. DRAWERS ================= -->
+<aside class="drawer" id="songsDrawer" hidden>
+  <div class="drawhead"><b>Your DJ folder</b><span class="spacer"></span><button class="btn sm" data-control="songs-close" id="songsClose">Close</button></div>
+  <div class="small muted">Made-up songs (10 per genre) and the songs you saved on the main page. Likes steer the three ideas; "Not this" songs are never suggested. Kept in this browser for this web address only.</div>
+  <div class="rowf filt">
+    <span class="seg" id="songFilter"></span>
+    <span class="spacer"></span>
+    <label class="small">Sort <select id="songSort" data-control="songs-sort"><option value="energy">Energy</option><option value="tempo">Tempo</option><option value="name">Name</option><option value="liked">Liked first</option></select></label>
+  </div>
+  <ul class="songlist" id="songList"></ul>
+</aside>
+
+<aside class="drawer" id="addDrawer" hidden>
+  <div class="drawhead"><b>Add an instrument</b><span class="slots" id="slotsDrawer"></span><span class="spacer"></span><button class="btn sm" data-control="add-close" id="addClose">Close</button></div>
+  <div class="small muted">The 12 instruments of the band are always there. On top of them you have 4 channels for added instruments. Click one to add it: it comes in on the next bar and fades up over 4 bars (Off and Remove fade out over 2; "Now" skips the fade). When all 4 are in use, you pick one to swap out. Grey ones are coming later.</div>
+  <div class="swapbox" id="swapBox" hidden></div>
+  <div class="clashbox small" id="clashBox" hidden></div>
+  <div class="seg tabs" id="addTabs"></div>
+  <div class="inband small" id="inBand"></div>
+  <div class="catalog" id="catalog"></div>
+  <div class="describe">
+    <b>Describe it…</b> <span class="small muted">e.g. "plucky bright bell", "warm slow pad"</span>
+    <div class="rowf"><input type="text" id="describeBox" data-control="describe-text" placeholder="say what it sounds like" aria-label="Describe a sound"><button class="btn" id="describeBtn" data-control="describe-add">Make it</button></div>
+    <div class="small" id="describeMsg"></div>
+  </div>
+</aside>
+
+<!-- ================= WIRING CHECK RESULT ================= -->
+<aside class="drawer wide" id="checkDrawer" hidden>
+  <div class="drawhead"><b>Wiring check</b><span class="small muted" id="checkSum"></span><span class="spacer"></span><button class="btn sm" data-control="check-close" id="checkClose">Close</button></div>
+  <div class="small muted"><b>Proven on the engine</b> means: after pressing the control, the page read the engine's own state, the live audio values or the notes the mixer booked for the next bar, and saw the change. "Page only" controls change the page (views, likes), not the music.</div>
+  <div class="confirm" id="checkConfirm" hidden>
+    <b>This test presses every control for about a minute and a half and will change the song.</b> It plays quietly, then puts the song that was playing back (from its Groove) and undoes its changes. Run it?
+    <div class="rowf" style="margin-top:8px"><button class="btn on" id="checkRun" data-control="check-run">Run it</button><button class="btn" id="checkCancel" data-control="check-cancel">Cancel</button></div>
+  </div>
+  <div class="small teal" id="checkBack"></div>
+  <table class="checktable"><thead><tr><th>Control</th><th>Result</th><th>What the engine said</th></tr></thead><tbody id="checkBody"></tbody></table>
+</aside>
+<pre id="wiring-result" hidden></pre>
+
+<script src="../js/composer.js"></script>
+<script src="../js/instruments.js"></script>
+<script src="../js/extras.js"></script>
+<script src="../js/mixer.js"></script>
+<script src="../js/piano.js"></script>
+<script src="dj-deck.js"></script>
+</body>
+</html>

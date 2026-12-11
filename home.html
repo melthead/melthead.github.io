@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0D0C">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Melthead: every screen</title>
+<style>
+/* home.html — the front door: one big button per screen. No sound, no scripts.
+   Same colours as css/phone.css. Fits a phone, an iPad and a computer: one column, then two, then three.
+   Every button is at least 88 px tall, so it is easy to hit with a thumb. */
+:root {
+  --bg: #0E0D0C; --card: #1A1816; --line: #34302B; --ink: #F2EEE8; --ink2: #C9C3BA;
+  --gold: #F5B841; --gold-card: #2A2111; --gold-line: #5C4517;
+  --teal: #3DD6C1; --teal-card: #10201E; --teal-line: #1F4A44;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.4 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px))
+           calc(24px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+}
+main { max-width: 1040px; margin: 0 auto; }
+h1 { font-size: 28px; font-weight: 650; margin: 0 0 4px; }
+p.sub { color: var(--ink2); margin: 0 0 20px; font-size: 15px; }
+.grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 600px) { .grid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1000px) { .grid { grid-template-columns: 1fr 1fr 1fr; } }
+a.door {
+  display: block; min-height: 88px; padding: 16px 18px; border-radius: 16px; text-decoration: none;
+  background: var(--card); border: 1px solid var(--line); color: var(--ink);
+}
+a.door b { display: block; font-size: 20px; font-weight: 650; }
+a.door span { display: block; color: var(--ink2); font-size: 14px; margin-top: 2px; }
+a.door em { display: inline-block; font-style: normal; font-size: 13px; margin-top: 8px; color: var(--ink2);
+            border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+a.door.kid { background: var(--gold-card); border-color: var(--gold-line); }
+a.door.kid b { color: var(--gold); }
+a.door.phone { background: var(--teal-card); border-color: var(--teal-line); }
+a.door.phone b { color: var(--teal); }
+a.door:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (hover: hover) { a.door:hover { border-color: var(--ink2); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Melthead</h1>
+  <p class="sub">Made-up music you can play with. Pick a screen.</p>
+  <div class="grid">
+    <a class="door kid" href="kids.html" data-door="kids">
+      <b>Kid mode</b><span>Animal friends play the band. Rainbow pads that always sound right.</span><em>Best on a phone or iPad</em>
+    </a>
+    <a class="door phone" href="phone.html" data-door="phone">
+      <b>Phone app</b><span>It DJs itself. Play, Songs, Piano and Mix on four tabs.</span><em>Best on a phone</em>
+    </a>
+    <a class="door" href="index.html" data-door="mixer">
+      <b>Mixer</b><span>Every instrument on a fader, any key, piano on top.</span><em>Best on a computer</em>
+    </a>
+    <a class="door" href="design/mix-tuner.html" data-door="tuner">
+      <b>Mix tuner</b><span>Three sliders: low, mid and high. Slide up and down while a Drop plays, then copy your settings.</span><em>Best on a phone</em>
+    </a>
+    <a class="door" href="design/dj-deck-prototype.html" data-door="deck">
+      <b>DJ deck</b><span>Two decks, song picks and four ways to leave a song.</span><em>Prototype, best on a computer or iPad</em>
+    </a>
+    <a class="door" href="design/piano-coach.html" data-door="coach">
+      <b>Piano coach</b><span>This song's chords, every scale, and rhythm ideas you can hear.</span><em>Preview, best on a phone</em>
+    </a>
+    <a class="door" href="design/show-map.html" data-door="show">
+      <b>Show map</b><span>Lasers through haze, locked to the music.</span><em>Prototype</em>
+    </a>
+  </div>
+</main>
+</body>
+</html>

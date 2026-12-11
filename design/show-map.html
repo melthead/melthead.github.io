@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Show Map (prototype)</title>
+<!--
+  SHOW MAP PROTOTYPE. Plays the REAL engine (../js/*.js) and turns what it plays into a light show.
+  Music events -> 16 signals -> a patch matrix of weights (yours to set) -> 8 outputs -> the stage, plus the
+  DMX and MIDI numbers that real lights would receive. Every lever can be tied to a physical MIDI knob.
+  Same elements and ids at every width; below 760 px CSS re-orders them into one column (stage pinned on top).
+  Check: node test/show-map-check.js (structure at desktop and phone widths, laser choreography, Drop cue).
+  Research behind it: ../SHOW_RESEARCH.md. Nothing in the app (../index.html) is changed by this page.
+-->
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0d0d0f; --panel: #151518; --panel-2: #1c1c20; --line: #2a2a30;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --text-faint: #6b6b72;
+  /* the four instrument families + song shape: dataviz reference palette, dark steps (validated, all checks pass) */
+  --f-drums: #e76624; --f-low: #338ced; --f-harm: #00a888; --f-lead: #d28e05; --f-song: #8a8a93;
+  --accent: #e76624;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text-primary); font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+button, select { font: inherit; color: inherit; }
+.btn { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+.btn:hover { border-color: #444; } .btn.on { background: var(--accent); border-color: var(--accent); color: #111; font-weight: 600; }
+select { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 6px; }
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-secondary); margin: 0 0 8px; font-weight: 600; }
+.muted { color: var(--text-secondary); } .faint { color: var(--text-faint); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+
+header { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; position: sticky; top: 0; background: var(--bg); z-index: 5; }
+.brand b { font-size: 15px; } .brand small { display: block; color: var(--text-secondary); font-size: 11px; }
+#play { min-width: 72px; font-weight: 600; } .spacer { flex: 1; }
+#status { color: var(--text-secondary); font-size: 12px; }
+
+/* ---------- 1. how it works ---------- */
+#flow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; padding: 12px 14px 4px; }
+.step { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 74px; transition: border-color .12s; }
+.step::after { content: "→"; position: absolute; right: -12px; top: 26px; color: var(--text-faint); }
+.step:last-child::after { content: none; }
+.step b { display: block; font-size: 12px; } .step .what { color: var(--text-secondary); font-size: 11px; }
+.step .live { font-size: 11.5px; margin-top: 4px; color: var(--text-primary); font-family: ui-monospace, Menlo, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.step.hot { border-color: #6a6a72; }
+
+/* ---------- 2. the map + the stage ---------- */
+main { display: grid; grid-template-columns: minmax(640px, 1.05fr) minmax(420px, 1fr); gap: 14px; padding: 10px 14px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; color: var(--text-secondary); margin-bottom: 8px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+table.map { border-collapse: separate; border-spacing: 2px; width: 100%; }
+.map th { font-weight: 500; color: var(--text-secondary); font-size: 11px; text-align: center; padding: 0 0 4px; }
+.map th.out { cursor: help; } .map th.big { color: var(--text-primary); }
+.map td.sig { white-space: nowrap; padding-right: 6px; width: 1%; }
+.sig .name { display: inline-block; width: 128px; font-size: 12px; }
+.sig .sw { display: inline-block; width: 4px; height: 14px; border-radius: 2px; margin-right: 6px; vertical-align: -3px; }
+.sig .meter { display: inline-block; width: 46px; height: 6px; background: #26262b; border-radius: 3px; vertical-align: 1px; overflow: hidden; }
+.sig .meter i { display: block; height: 100%; width: 0; border-radius: 3px; }
+td.roll { padding: 0; width: 160px; vertical-align: top; } #roll { display: block; width: 160px; border-radius: 4px; background: #0a0a0c; }
+td.cell { padding: 0; }
+.cell button { --w: 0; --live: 0; --c: var(--f-song); position: relative; width: 100%; min-width: 38px; height: 24px; border: 0; border-radius: 4px; background: #1f1f24; cursor: ns-resize; padding: 0; touch-action: none; }
+.cell button::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(4px + 16px * var(--w)); height: calc(4px + 16px * var(--w)); transform: translate(-50%, -50%); border-radius: 50%; background: var(--c); opacity: calc(.25 + .75 * min(1, var(--w) * 4)); }
+.cell button[data-w="0"]::before { background: #333; width: 3px; height: 3px; opacity: 1; }
+.cell button::after { content: ""; position: absolute; inset: 0; border-radius: 4px; box-shadow: inset 0 0 0 2px var(--c); opacity: var(--live); }
+.cell button:hover { background: #2a2a31; } .cell button.target { outline: 2px dashed #fff; }
+.cell button span { position: absolute; right: 3px; bottom: 1px; font-size: 9px; color: var(--text-secondary); display: none; }
+.shownums .cell button span { display: block; }
+tr.totals td { padding-top: 6px; } tr.totals .tot { height: 34px; background: #1a1a1e; border-radius: 4px; position: relative; overflow: hidden; }
+tr.totals .tot i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: #d9d9de; opacity: .85; }
+tr.totals .tot b { position: absolute; top: 2px; width: 100%; text-align: center; font-size: 10px; font-weight: 500; color: var(--text-secondary); mix-blend-mode: difference; }
+.maphelp { font-size: 11.5px; color: var(--text-secondary); margin-top: 8px; }
+
+#stageBox { display: flex; flex-direction: column; gap: 10px; }
+#stageWrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; overflow: hidden; }
+#stageWrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#stageWrap:fullscreen { border-radius: 0; aspect-ratio: auto; } #stageWrap:fullscreen canvas { object-fit: contain; }
+#cue { font-size: 12px; min-height: 18px; }
+#dmx { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+#dmx div { background: #1a1a1e; border-radius: 4px; height: 58px; position: relative; overflow: hidden; }
+#dmx i { position: absolute; left: 0; right: 0; bottom: 0; background: #5a5a63; }
+#dmx b { position: absolute; top: 3px; width: 100%; text-align: center; font: 500 10px ui-monospace, Menlo, monospace; }
+#dmx small { position: absolute; bottom: 2px; width: 100%; text-align: center; font-size: 9px; color: var(--text-primary); }
+
+/* ---------- 3. levers ---------- */
+#levers { margin: 0 14px; display: grid; grid-template-columns: auto auto 1fr; gap: 22px; align-items: start; }
+.bank { display: flex; gap: 10px; }
+.fader { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 46px; }
+.fader input { writing-mode: vertical-lr; direction: rtl; height: 110px; width: 22px; accent-color: #d9d9de; }
+.fader label, .knob label { font-size: 10.5px; color: var(--text-secondary); text-align: center; line-height: 1.15; }
+.fader .v, .knob .v { font: 10px ui-monospace, Menlo, monospace; color: var(--text-faint); }
+.knob { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 62px; }
+.knob svg { width: 46px; height: 46px; cursor: ns-resize; touch-action: none; }
+.knob svg:focus { outline: 2px solid #777; border-radius: 50%; }
+.lever.target { outline: 2px dashed #fff; outline-offset: 3px; border-radius: 6px; }
+.bound { font-size: 9px; color: var(--f-lead); }
+.pads { display: grid; grid-template-columns: repeat(2, 92px); gap: 8px; }
+.pad { height: 52px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; font-weight: 600; font-size: 12px; user-select: none; }
+.pad small { display: block; font-weight: 400; color: var(--text-faint); font-size: 10px; }
+.pad.down { background: #e9e9ee; color: #111; }
+
+/* ---------- 4. data ---------- */
+#data { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px; }
+.vec { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; margin: 8px 0 4px; }
+.vec div { height: 30px; border-radius: 4px; background: #1d1d22; position: relative; }
+.vec div i { position: absolute; inset: 0; border-radius: 4px; background: #d9d9de; opacity: 0; }
+.veclab { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; font-size: 9.5px; color: var(--text-secondary); text-align: center; }
+#noteKV { display: grid; grid-template-columns: 96px 1fr; gap: 2px 10px; font-size: 12px; }
+#noteKV dt { color: var(--text-secondary); } #noteKV dd { margin: 0; font-family: ui-monospace, Menlo, monospace; }
+#log { height: 168px; overflow: hidden; white-space: pre; line-height: 1.5; color: var(--text-secondary); }
+#log b { color: var(--text-primary); font-weight: 500; }
+.note { font-size: 11.5px; color: var(--text-secondary); margin-top: 8px; }
+footer { padding: 0 14px 24px; color: var(--text-faint); font-size: 11.5px; }
+
+/* ---------- mobile (< 760 px): the same elements and ids, re-ordered into one column with CSS only.
+   main and #stageBox dissolve (display: contents) so their parts can be ordered among the page's sections:
+   stage (pinned at the top in portrait) → cues → pads, knobs, faders → how it works → data map (scrolls
+   sideways, names pinned) → DMX → data panels. ---------- */
+@media (max-width: 760px) {
+  body { display: flex; flex-direction: column; font-size: 14px; }
+  main, #stageBox { display: contents; }
+  header { position: static; order: 0; gap: 6px; padding: 8px 10px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  header > * { flex: none; }
+  header .brand small, header .spacer, header label[for="preset"] { display: none; }
+  header .btn, header select { min-height: 40px; }
+  #preset { max-width: 52vw; } #status { order: 20; font-size: 12px; white-space: nowrap; }
+  #stageBox > h2:first-child { order: 1; margin: 8px 10px 6px; }
+  #stageWrap { order: 2; border-radius: 0; }
+  #cue { order: 3; margin: 6px 10px 2px; }
+  #levers { order: 4; margin: 8px 10px; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  #levers > div { min-width: 0; }
+  #flow { order: 5; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; padding: 4px 10px 8px; }
+  #flow .step { flex: 0 0 72%; scroll-snap-align: start; }
+  #mapPanel { order: 6; margin: 0 10px; overflow-x: auto; padding: 8px; }
+  #stageBox > h2:not(:first-child) { order: 7; margin: 14px 10px 6px !important; }
+  #dmx { order: 8; margin: 0 10px; grid-template-columns: repeat(6, 1fr); } #dmx div { height: 46px; }
+  #data { order: 9; grid-template-columns: 1fr; padding: 10px; }
+  footer { order: 10; }
+  table.map { min-width: 720px; }
+  .map td.sig { position: sticky; left: 0; z-index: 1; background: var(--panel); }
+  .sig .name { width: 104px; }
+  .cell button { height: 30px; touch-action: manipulation; }
+  #levers > div:last-child { order: -1; }
+  .pads { grid-template-columns: 1fr 1fr; } .pad { height: 64px; touch-action: none; }
+  .bank { overflow-x: auto; padding-bottom: 4px; }
+  #knobs { flex-wrap: wrap; overflow: visible; } .knob { width: 22%; } .knob svg { width: 52px; height: 52px; }
+  .fader { width: 48px; flex: none; } .fader input { height: 120px; width: 32px; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #stageWrap { position: sticky; top: 0; z-index: 4; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><b>Show Map</b><small>Afro House Mixer · prototype</small></div>
+  <button class="btn" id="play">Play</button>
+  <select id="style" aria-label="Style"></select>
+  <button class="btn" id="next" title="Mix into a new song in this style">Next song</button>
+  <button class="btn" id="cut" title="Jump to a new song on the next bar">Cut</button>
+  <span class="spacer"></span>
+  <label class="muted" for="preset">Look</label>
+  <select id="preset"></select>
+  <button class="btn" id="nums" title="Show every weight as a number">Numbers</button>
+  <button class="btn" id="midiBtn" title="Use a MIDI controller: Chrome asks permission once">Connect MIDI</button>
+  <button class="btn" id="learn" title="Tie a physical knob, fader or pad to anything on this page">Learn</button>
+  <select id="midiOut" title="Send the 8 outputs as MIDI (CC 20–27) to lighting or VJ software" hidden><option value="">MIDI out: off</option></select>
+  <button class="btn" id="full" title="Stage only, full screen (Esc to leave)">Fullscreen stage</button>
+  <span id="status">Press Play.</span>
+</header>
+
+<section id="flow" aria-label="How it works">
+  <div class="step" id="f1"><b>1 · Composer</b><span class="what">writes the whole song from a seed, so it knows the future</span><div class="live" id="l1">–</div></div>
+  <div class="step" id="f2"><b>2 · Clock</b><span class="what">books every note 100 ms ahead on the sound card's clock</span><div class="live" id="l2">–</div></div>
+  <div class="step" id="f3"><b>3 · Events</b><span class="what">each note and each bar line, as data, the moment you hear it</span><div class="live" id="l3">–</div></div>
+  <div class="step" id="f4"><b>4 · Signals</b><span class="what">16 numbers from 0 to 1, updated 60 times a second</span><div class="live" id="l4">–</div></div>
+  <div class="step" id="f5"><b>5 · Patch</b><span class="what">signals × your weights × levers × restraint</span><div class="live" id="l5">–</div></div>
+  <div class="step" id="f6"><b>6 · Outputs</b><span class="what">8 channels to the screen, DMX lights, MIDI out</span><div class="live" id="l6">–</div></div>
+</section>
+
+<main>
+  <section class="panel" id="mapPanel">
+    <h2>The data map · signals in rows, outputs in columns</h2>
+    <div class="legend" id="legend"></div>
+    <table class="map" id="map"></table>
+    <div class="maphelp">Each dot is a weight: how much that signal drives that output. <b>Drag a dot up or down</b> to set it,
+      click to switch it on or off, scroll to nudge. The ring lights up when the weight is passing signal right now.
+      The strip next to each name is the last 6 seconds of that signal; grey lines are bar lines. Bold columns are the
+      big looks: the <b>Restraint</b> knob holds them back until the Drop.</div>
+  </section>
+
+  <section class="panel" id="stageBox">
+    <h2>The stage · what the outputs would look like</h2>
+    <div id="stageWrap"><canvas id="stageGL" aria-hidden="true"></canvas><canvas id="stage" width="1280" height="720" aria-label="Stage preview"></canvas></div>
+    <div id="cue" class="muted">Cues appear here: the Drop is known ahead of time, so fireworks can launch early and burst on the beat.</div>
+    <h2 style="margin-top:4px">DMX universe 1 · what a USB-DMX box would send to real fixtures, 44 times a second</h2>
+    <div id="dmx"></div>
+  </section>
+</main>
+
+<section id="levers" class="panel" aria-label="Levers">
+  <div><h2>Output faders</h2><div class="bank" id="faders"></div></div>
+  <div><h2>Knobs</h2><div class="bank" id="knobs"></div></div>
+  <div><h2>Pads · hold to play live (keys 1–4)</h2><div class="pads" id="pads"></div>
+    <div class="note" id="midiNote">Press <b>Connect MIDI</b>, then <b>Learn</b>, click any fader, knob, pad or dot, and move a physical control.
+      It is tied from then on (saved in this browser).</div></div>
+</section>
+
+<section id="data">
+  <div class="panel">
+    <h2>One note, as data</h2>
+    <dl id="noteKV"></dl>
+    <div class="vec" id="vec"></div><div class="veclab" id="veclab"></div>
+    <div class="note">That row of 9 numbers is the note's <b>feature vector</b>. The patch matrix is a single layer of
+      weights multiplied by vectors like it, 60 times a second, which is the same arithmetic as a tiny neural network.
+      Today you set the weights by hand; a later version could learn them from how you ride the levers.</div>
+  </div>
+  <div class="panel">
+    <h2>Event stream · the engine's own messages</h2>
+    <div id="log" class="mono"></div>
+  </div>
+</section>
+
+<footer>Strobe is capped at 3 flashes a second (the photosensitive-seizure guideline); the cap is a knob but never goes higher.
+  Research and sources: SHOW_RESEARCH.md. Use wired speakers or headphones: Bluetooth delays the sound but not the lights.</footer>
+
+<script src="../js/composer.js"></script>
+<script src="../js/instruments.js"></script>
+<script src="../js/mixer.js"></script>
+<script src="show-choreo.js"></script>
+<script src="show-stage-gl.js"></script>
+<script src="show-map.js"></script>
+</body>
+</html>

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Public site settings (Melthead). noindex asks search engines not to list the page.
+     The icon and manifest files live in publish/site/ and are added when the site is published. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Melthead">
+<meta name="theme-color" content="#120e0c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Afro House Mixer</title>
+<style>
+  :root { --bg: #120e0c; --panel: #1d1714; --panel2: #27201b; --line: #3a2f28; --text: #f3e8d8; --muted: #a89a8a;
+          --gold: #f2b544; --coral: #ff7a59; --teal: #3fd0b6; --violet: #b08cff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px 48px; }
+
+  /* top: title, play button, sparks */
+  .top { position: relative; height: 170px; border-bottom: 1px solid var(--line); overflow: hidden; }
+  #sparks { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .top .bar { position: relative; display: flex; align-items: center; gap: 20px; height: 100%; padding: 0 20px; max-width: 1120px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0; letter-spacing: 0.5px; font-weight: 650; }
+  h1 small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+  .spacer { flex: 1; }
+  .allscreens { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 22px; color: var(--muted); font-size: 13px; text-decoration: none; white-space: nowrap; background: rgba(18, 14, 12, 0.75); }
+  .allscreens:hover { color: var(--gold); border-color: var(--gold); }
+  @media (max-width: 600px) { h1 small { display: none; } .top .bar { gap: 12px; } }   /* phone: room for the All screens link */
+  #play { width: 92px; height: 92px; border-radius: 50%; border: 2px solid var(--gold); background: rgba(18, 14, 12, 0.75); color: var(--gold); font-size: 17px; font-weight: 650; cursor: pointer; }
+  #play:hover { background: rgba(242, 181, 68, 0.14); } #play.on { background: var(--gold); color: #1a1208; }
+  .vol { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); width: 150px; }
+  #meter { height: 6px; background: var(--panel2); border-radius: 3px; overflow: hidden; } #meter i { display: block; height: 100%; width: 0; background: var(--teal); }
+
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 1.4px; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+  section { margin-top: 22px; }
+  .grid { display: grid; gap: 16px; } .g3 { grid-template-columns: 1.2fr 1.5fr 1fr; } .g2 { grid-template-columns: 1.6fr 1fr; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px; cursor: pointer; }
+  .chip:hover { border-color: var(--muted); } .chip.on { background: var(--gold); border-color: var(--gold); color: #1a1208; font-weight: 600; }
+  .chip.pending { border-color: var(--gold); color: var(--gold); }
+  .keys12 .chip { min-width: 40px; text-align: center; padding: 6px 0; }
+  input[type=range] { accent-color: var(--gold); width: 100%; }
+  .big { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; } .muted { color: var(--muted); } .small { font-size: 13px; }
+  .btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  .btn:hover { border-color: var(--muted); } .btn.on { border-color: var(--coral); color: var(--coral); }
+  .rowf { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  /* now playing / up next */
+  .song b { display: block; font-size: 20px; } .tag { color: var(--muted); font-size: 13px; }
+  .now b { color: var(--gold); } .nxt b { color: var(--teal); }
+  .blend { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+  .blend input { accent-color: var(--teal); }
+  .chord { font-size: 34px; font-weight: 650; color: var(--coral); line-height: 1.1; }
+
+  /* faders */
+  .faders { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; }
+  .fader { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 4px 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .fader input { writing-mode: vertical-lr; direction: rtl; width: 24px; height: 130px; }
+  .fader label { font-size: 12px; text-align: center; min-height: 32px; display: flex; align-items: center; color: var(--muted); }
+  .fader .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--line); }
+  .fader .state { font-size: 11px; color: var(--muted); min-height: 14px; }
+  .fader.live { border-color: #2f6f63; } .fader.live label { color: var(--text); } .fader.live .state { color: var(--teal); }
+  .fader.forced-on { border-color: var(--gold); } .fader.forced-on .state { color: var(--gold); }
+  .fader.forced-off { opacity: 0.45; }
+  .onoff { display: flex; gap: 3px; } .onoff button { font-size: 11px; padding: 3px 7px; }
+  .onoff .on-btn.pressed { background: var(--gold); border-color: var(--gold); color: #1a1208; font-weight: 600; }
+  .onoff .off-btn.pressed { background: var(--coral); border-color: var(--coral); color: #1a1208; font-weight: 600; }
+  .playing { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 8px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .playing b { color: var(--teal); font-size: 16px; font-weight: 600; }
+
+  /* piano */
+  #pianoKeys { position: relative; height: 150px; user-select: none; touch-action: none; border-radius: 0 0 8px 8px; overflow: hidden; }
+  .wk, .bk { position: absolute; top: 0; cursor: pointer; }
+  .wk { height: 100%; background: #efe6d8; border: 1px solid #1a1410; border-radius: 0 0 5px 5px; }
+  .wk span { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-size: 10px; color: #6d6156; pointer-events: none; }
+  .bk { height: 60%; background: #1a1410; border-radius: 0 0 4px 4px; z-index: 2; border: 1px solid #000; }
+  .wk.fits { background: #fff7e8; } .wk:not(.fits) { background: #b9aea0; } .bk:not(.fits) { background: #4a413a; }
+  .wk.chord { box-shadow: inset 0 -14px 0 var(--gold); } .bk.chord { box-shadow: inset 0 -10px 0 var(--gold); }
+  .wk.on, .bk.on { background: var(--coral) !important; }
+  .hint { font-size: 12px; color: var(--muted); } kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font: 12px ui-monospace, Menlo, monospace; }
+  #saved { list-style: none; margin: 8px 0 0; padding: 0; max-height: 150px; overflow: auto; } #saved li { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-top: 1px solid var(--line); font-size: 13px; }
+  #saved li span { flex: 1; } #saved button { font-size: 12px; padding: 2px 8px; }
+  input[type=text] { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 150px; }
+  /* listening notes */
+  .notes .btn { min-height: 44px; } #noteBtn { border-color: var(--gold); color: var(--gold); font-weight: 600; }
+  #notePanel { display: none; margin-top: 12px; } #notePanel.open { display: block; }
+  #noteTags .chip { min-height: 44px; padding: 8px 16px; } #noteText { width: 100%; max-width: 420px; min-height: 44px; }
+  footer { margin-top: 22px; font-size: 12px; color: var(--muted); }
+  @media (max-width: 1000px) { .g3, .g2 { grid-template-columns: 1fr; } .faders { grid-template-columns: repeat(6, 1fr); } }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <canvas id="sparks"></canvas>
+  <div class="bar">
+    <h1>Afro House Mixer<small>made-up music, any key, play along</small></h1>
+    <div class="spacer"></div>
+    <a class="allscreens" href="home.html">All screens</a>
+    <div class="vol"><span>Volume</span><input id="volume" type="range" min="0" max="100" value="80" aria-label="Volume"><div id="meter"><i></i></div></div>
+    <button id="play" aria-label="Play or stop">Play</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <section class="grid g3">
+    <div class="panel"><h2>Style</h2><div class="chips" id="styles"></div></div>
+    <div class="panel"><h2>Key <span id="modeLabel" class="muted" style="text-transform:none;letter-spacing:0"></span></h2><div class="chips keys12" id="keys"></div></div>
+    <div class="panel"><h2>Tempo</h2><div class="rowf"><span class="big" id="bpm">122</span><span class="muted">beats per minute</span></div><input id="tempo" type="range" min="90" max="132" value="122" step="1" aria-label="Tempo"></div>
+  </section>
+
+  <section class="grid g3">
+    <div class="panel song now"><h2>Now playing</h2><b id="nowName">-</b><span class="tag" id="nowTag"></span>
+      <div class="rowf" style="margin-top:10px"><span class="chord" id="chord">-</span><span class="muted small" id="where"></span></div></div>
+    <div class="panel blend"><h2>Blend to next song</h2>
+      <input id="blend" type="range" min="0" max="100" value="0" aria-label="Blend from the current song to the next">
+      <div class="rowf"><button class="btn" id="nextBtn">Next song</button>
+        <button class="btn" id="cutBtn" title="The fast way out: on the next bar the playing song echoes away and the next song starts at full strength">Cut</button>
+        <button class="btn" id="washBtn" title="The soft way out: for 2 bars the playing song dissolves into echo while its kick and bass keep going, then the next song starts at full strength">Wash</button>
+        <span class="chips" id="mixLen" title="How long the Next song button takes to mix in"><button class="chip on" data-len="4">Quick mix</button><button class="chip" data-len="16">Long blend</button></span>
+        <button class="btn" id="surprise">Surprise me</button>
+        <label class="rowf small"><input type="checkbox" id="automix" checked> Auto-mix</label></div>
+      <span class="hint" id="blendHint">Next song mixes in on the next phrase line. Or drag the slider to mix by hand: the new song's shakers and drums fade in first, then its strings; its kick and bass take over at the end.</span></div>
+    <div class="panel song nxt"><h2>Up next</h2><b id="nextName">-</b><span class="tag" id="nextTag"></span></div>
+  </section>
+
+  <section>
+    <div class="panel notes">
+      <div class="rowf"><h2 style="margin:0">Listening notes</h2><span class="spacer"></span><span class="hint" id="noteCount"></span></div>
+      <div class="rowf" style="margin-top:10px">
+        <button class="btn" id="noteBtn" title="Writes down this exact moment: song code, section, bar and beat, who is playing, how loud the output is. Shortcut: the N key">Note this moment</button>
+        <button class="btn" id="notesCopy" title="Copies every note and every measured event as text to paste into a chat with Claude">Copy notes for Claude</button>
+        <button class="btn" id="notesClear">Clear</button>
+        <span class="hint" id="noteMsg">Hear something? Press it (or the <kbd>N</kbd> key), then one tag. Kept on this device only.</span>
+      </div>
+      <div id="notePanel">
+        <div class="hint" id="noteWhere"></div>
+        <div class="chips" id="noteTags" style="margin:8px 0"></div>
+        <div class="rowf"><input type="text" id="noteText" maxlength="500" placeholder="Optional: say more, then tap a tag or Save" aria-label="Typed note"><button class="btn" id="noteSave">Save</button><button class="btn" id="noteCancel">Cancel</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="rowf" style="margin-bottom:10px"><h2 style="margin:0">Instruments</h2><span class="spacer"></span>
+      <button class="btn" id="allOn">Turn everything on</button><button class="btn" id="allAuto">Let the song decide</button></div>
+    <div class="playing"><span class="muted small">Playing now</span><b id="playingNow">Press Play to hear who is in.</b></div>
+    <div class="faders" id="faders"></div>
+    <p class="hint">The light flashes each time an instrument plays a note. <b>On</b> makes it play even when the song is resting it (it joins on the next bar). <b>Off</b> silences it. Press the same button again to hand it back to the song.</p>
+  </section>
+
+  <section class="grid g2">
+    <div class="panel">
+      <div class="rowf" style="margin-bottom:10px"><h2 style="margin:0">Your piano</h2><span class="spacer"></span>
+        <label class="rowf small"><input type="checkbox" id="snap"> Stay in key</label>
+        <span class="small muted">Octave <b id="octave">0</b></span><span class="small muted" id="sustain"></span>
+        <label class="rowf small">Piano volume <input id="pianoVol" type="range" min="0" max="150" value="100" style="width:90px"></label></div>
+      <div id="pianoKeys"></div>
+      <p class="hint">Computer keys: <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> <kbd>;</kbd> are white keys from C, <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd> are black keys. <kbd>Z</kbd> <kbd>X</kbd> octave, <kbd>Space</kbd> sustain. Light keys fit the key; gold marks the current chord.</p>
+      <div class="rowf"><button class="btn" id="midiBtn">Connect MIDI keyboard</button><span class="hint" id="midiMsg"></span></div>
+      <div class="rowf"><button class="btn" id="claudeBtn" title="Copies the notes you played in the last 20 seconds, with the song, key and chords, as text to paste into a chat with Claude">Copy for Claude</button><span class="hint" id="claudeMsg">Play an idea, press this, paste it to Claude and say what you like.</span></div>
+    </div>
+    <div class="panel">
+      <h2>Keep the good ones</h2>
+      <div class="rowf"><button class="btn" id="saveBtn">Save this song</button><button class="btn" id="recBtn">Record</button></div>
+      <p class="hint" id="recMsg">Record saves what you hear (music and your piano) to a file.</p>
+      <div class="rowf"><input type="text" id="seedBox" placeholder="afro-12345" aria-label="Song code"><button class="btn" id="seedBtn">Queue this code</button></div>
+      <ul id="saved"></ul>
+    </div>
+  </section>
+
+  <footer id="status">Press Play. Use Chrome, and wired speakers or headphones (Bluetooth adds a delay you will feel when you play).</footer>
+</div>
+
+<script src="js/instruments.js"></script>
+<script src="js/composer.js"></script>
+<script src="js/mixer.js"></script>
+<script src="js/piano.js"></script>
+<script src="js/listen-log.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
