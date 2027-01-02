@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0D0C">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Song Room: hear and judge every song</title>
+<link rel="stylesheet" href="css/phone.css">
+<link rel="stylesheet" href="css/pads.css">
+<link rel="stylesheet" href="css/songs.css">
+<link rel="stylesheet" href="css/minilab.css">
+<link rel="stylesheet" href="css/desk.css">
+</head>
+<body>
+<!-- songs.html — the Song Room: every song the Auto DJ can play, one by one. Hear any part, judge it, leave a note.
+     The page is js/song-room.js; the sound starts through js/phone-audio.js, as on the other phone pages. -->
+<header class="top">
+  <div class="row"><button class="pill play-keys" id="keysBtn" data-control="play-keys">Connect keyboard</button><span class="grow"></span><a class="pill" href="taste.html" data-control="to-taste">Taste test</a><a class="pill" href="phone.html" data-control="to-phone">Phone app</a><a class="pill" href="home.html" data-control="to-home">All screens</a></div>
+  <div class="row"><h1 class="h1 grow">Song Room</h1><button class="btn primary" id="deskBtn" data-control="to-desk">One song at a time</button></div>
+  <div class="row prog"><div class="grow"><div class="ptxt" id="progress" role="status"></div><div class="pbar"><i id="progressBar"></i></div></div>
+    <button class="btn" id="copyBtn" data-control="copy">Copy for Claude</button></div>
+  <div class="msg" id="msg" role="status" aria-live="polite" hidden></div>
+  <textarea id="copyOut" class="copyout" readonly hidden aria-label="Your feedback, to copy by hand"></textarea>
+  <div class="chips" id="filters" role="group" aria-label="Which songs to show"></div>
+</header>
+<main class="room">
+  <div class="list" id="list"></div>
+  <aside class="side" id="side"></aside>
+</main>
+<!-- Play along: the same piano as the phone app's (js/pads.js), opened by the button at the top left. -->
+<section class="dock" id="dock" aria-label="Your piano" hidden>
+  <div class="row dtop"><div class="seg" id="dockView" role="group" aria-label="What this panel shows"><button type="button" data-view="piano" data-control="view-piano">Keyboard</button><button type="button" data-view="beat" data-control="view-beat">Beat</button><button type="button" data-view="notes" data-control="view-notes">Notes</button></div><div class="chips grow" id="keysPick" role="group" aria-label="What your keys play"></div><div class="chips grow" id="notesPick" role="group" aria-label="Whose notes to change" hidden></div><button class="pill" id="soundBtn" data-control="my-sound" aria-expanded="false" aria-controls="keysSound">Your sound</button><button class="pill" id="dockClose" data-control="dock-close">Close</button></div>
+  <div class="hint" id="keysMsg" role="status" aria-live="polite"></div>
+  <div class="ksound" id="keysSound" hidden></div>
+  <div id="dockPads"></div>
+  <div id="dockBeat" hidden></div>
+  <div id="dockNotes" hidden></div>
+</section>
+<footer class="bar" id="bar">
+  <button class="mplay" id="playBtn" data-control="play" aria-label="Play"></button>
+  <div class="grow"><div class="bname cut" id="barName"></div><div class="bsub cut" id="barSub"></div></div>
+  <button class="btn primary" id="nextBtn" data-control="next">Next to judge</button>
+</footer>
+<!-- One song at a time, full screen (js/song-desk.js): songs.html#desk -->
+<section id="desk" aria-label="One song at a time" hidden></section>
+<script src="js/drum-knobs.js"></script>
+<script src="js/instruments.js"></script>
+<script src="js/composer.js"></script>
+<script src="js/extras.js"></script>
+<script src="js/mixer.js"></script>
+<script src="js/phone-audio.js"></script>
+<script src="js/song-tweaks.js"></script>
+<script src="js/dj-brain.js"></script>
+<script src="js/chords.js"></script>
+<script src="js/pads.js"></script>
+<script src="js/midi-in.js"></script>
+<script src="js/play-keys.js"></script>
+<script src="js/my-sounds.js"></script>
+<script src="js/song-link.js"></script>
+<script src="js/song-knobs.js"></script>
+<script src="js/song-beat.js"></script>
+<script src="js/song-notes.js"></script>
+<script src="js/my-stuff.js"></script>
+<script src="js/mac-save.js"></script>
+<script src="js/piano.js"></script>
+<script src="js/minilab.js"></script>
+<script src="js/minilab-view.js"></script>
+<script src="js/jams.js"></script>
+<script src="js/song-desk.js"></script>
+<script src="js/song-room.js"></script>
+</body>
+</html>

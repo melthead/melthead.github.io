@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Side screen · Show Map</title>
+<!--
+  One monitor beside the TV. It draws only: every frame it asks the Show Map window that opened it for the current
+  picture and shows the slice that falls on this screen, so beams and sparks carry on from the TV's edge.
+  ?side=left or ?side=right. Click it to fill the screen; Esc leaves.
+-->
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #screen { position: fixed; inset: 0; background: #000; cursor: pointer; } #screen:fullscreen { cursor: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #tip { position: absolute; left: 0; right: 0; bottom: 24px; text-align: center; color: #cfcfd6; font: 16px/1.4 system-ui, -apple-system, sans-serif; }
+  #screen:fullscreen #tip { display: none; }
+</style>
+</head>
+<body>
+<div id="screen"><canvas id="gl" aria-hidden="true"></canvas><canvas id="over" aria-label="Side of the light show"></canvas><div id="tip"></div></div>
+<script src="show-stage-gl.js"></script>
+<script src="show-overlay.js"></script>
+<script src="show-side.js"></script>
+</body>
+</html>

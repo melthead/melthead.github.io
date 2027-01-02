@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0D0C">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Melthead: made-up music you can play with</title>
+<meta name="description" content="Made-up house music you can play with, in your browser. No account, nothing to install.">
+<meta property="og:title" content="Melthead: made-up music you can play with">
+<meta property="og:description" content="A computer makes up the songs. You steer, play along, or hand it to a kid. No account, nothing to install.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://melthead.github.io/icon-512.png">
+<style>
+/* home.html — the front door: one big button per screen, saying WHEN to use it: Listen, Make, then the Workshop. No sound. Its scripts
+   are the Connect button (Chrome asks once for the whole site, so a MIDI keyboard allowed here works in every room) and My stuff,
+   the backup file (js/my-stuff.js).
+   Same colours as css/phone.css. Fits a phone, an iPad and a computer: one column, then two, then three.
+   Every button is at least 88 px tall, so it is easy to hit with a thumb. */
+:root {
+  --bg: #0E0D0C; --card: #1A1816; --line: #34302B; --ink: #F2EEE8; --ink2: #C9C3BA;
+  --gold: #F5B841; --gold-card: #2A2111; --gold-line: #5C4517;
+  --teal: #3DD6C1; --teal-card: #10201E; --teal-line: #1F4A44;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.4 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px))
+           calc(24px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+}
+main { max-width: 1040px; margin: 0 auto; }
+h1 { font-size: 28px; font-weight: 650; margin: 0 0 4px; }
+h2 { font-size: 20px; font-weight: 650; margin: 32px 0 4px; }
+p.sub { color: var(--ink2); margin: 0 0 20px; font-size: 15px; }
+.grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 600px) { .grid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1000px) { .grid { grid-template-columns: 1fr 1fr 1fr; } }
+#midi { min-height: 48px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--gold-line); background: var(--gold); color: #1A1206; font: inherit; font-weight: 650; cursor: pointer; }
+#midi.on { background: var(--teal-card); border-color: var(--teal-line); color: var(--teal); }
+#midi:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.connect { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 20px; font-size: 14px; color: var(--ink2); }
+a.door {
+  display: block; min-height: 88px; padding: 16px 18px; border-radius: 16px; text-decoration: none;
+  background: var(--card); border: 1px solid var(--line); color: var(--ink);
+}
+a.door b { display: block; font-size: 20px; font-weight: 650; }
+a.door span { display: block; color: var(--ink2); font-size: 14px; margin-top: 2px; }
+a.door em { display: inline-block; font-style: normal; font-size: 13px; margin-top: 8px; color: var(--ink2);
+            border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+a.door.kid { background: var(--gold-card); border-color: var(--gold-line); }
+a.door.kid b { color: var(--gold); }
+a.door.phone { background: var(--teal-card); border-color: var(--teal-line); }
+a.door.phone b { color: var(--teal); }
+a.door:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+h2.first { margin-top: 20px; } p.sub a { color: var(--gold); } .grid + h2 { margin-top: 32px; } h2 + .grid { margin-top: 12px; }
+.stuff button { min-height: 48px; padding: 0 18px; margin: 0 10px 10px 0; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.stuff button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; } .stuff p { margin: 2px 0 10px; font-size: 15px; color: var(--ink2); } [hidden] { display: none !important; }
+@media (hover: hover) { a.door:hover { border-color: var(--ink2); } }
+</style>
+</head>
+<body>
+<main>
+  <div class="connect"><button id="midi" type="button">Connect keyboard</button><span id="midiMsg" role="status" aria-live="polite"></span></div>
+  <h1>Melthead</h1>
+  <p class="sub">Made-up music you can play with. <a href="about.html">What is this?</a></p>
+  <h2 class="first">Listen</h2>
+  <div class="grid">
+    <a class="door phone" href="phone.html" data-door="phone">
+      <b>Phone app</b><span>You want music now. It DJs itself, and you nudge it: calmer, more energy, next.</span><em>Best on a phone</em>
+    </a>
+    <a class="door phone" href="party.html" data-door="party">
+      <b>Party</b><span>Other music is playing in the room. It hears the beat, runs the lights and shows you notes that fit.</span><em>Best on a phone</em>
+    </a>
+    <a class="door kid" href="kids.html" data-door="kids">
+      <b>Kid mode</b><span>A child is playing. Animal friends are the band, and the pads always sound right.</span><em>Best on a phone or iPad</em>
+    </a>
+  </div>
+  <h2>Make</h2>
+  <div class="grid">
+    <a class="door phone" href="songs.html" data-door="songs">
+      <b>Song Room</b><span>You want to judge or change one song: its beat, its notes, its instruments.</span><em>Phone or computer</em>
+    </a>
+    <a class="door phone" href="index.html" data-door="mixer">
+      <b>Mixer</b><span>You are at the desk with your keyboard plugged in: play over the band, shape your sounds, record, run the light show.</span><em>Best on a computer</em>
+    </a>
+  </div>
+  <h2>Workshop</h2>
+  <p class="sub">Tools for one job each, and ideas still being tried.</p>
+  <div class="grid">
+    <a class="door" href="jams.html" data-door="jams">
+      <b>My good parts</b><span>You played over a song in the Mixer. Hear your best moments in it, and keep the ones you like.</span><em>New</em>
+    </a>
+    <a class="door" href="taste.html" data-door="taste">
+      <b>Taste test</b><span>Teach the app what you like. Two versions, one hidden difference: pick one. The phone app then plays songs your way.</span><em>New, use headphones</em>
+    </a>
+    <a class="door" href="drums.html" data-door="drums">
+      <b>Drum knobs</b><span>Tune the drum while it plays. Every screen with our own band then plays it, except Kid mode.</span><em>Use headphones</em>
+    </a>
+    <a class="door" href="design/mix-tuner.html" data-door="tuner">
+      <b>Mix tuner</b><span>Low, mid and high. Slide while a Drop plays, then copy your settings. It changes no other screen yet.</span><em>Best on a phone</em>
+    </a>
+    <a class="door" href="design/piano-coach.html" data-door="coach">
+      <b>Piano coach</b><span>This song's chords, every scale, and rhythm ideas you can hear.</span><em>Preview, best on a phone</em>
+    </a>
+    <a class="door" href="design/dj-deck-prototype.html" data-door="deck">
+      <b>DJ deck</b><span>Two decks, song picks and four ways to leave a song.</span><em>Prototype, best on a computer or iPad</em>
+    </a>
+    <a class="door" href="design/show-map.html" data-door="show">
+      <b>Show map</b><span>Lasers through haze, locked to the music. Has flashing lights.</span><em>Prototype</em>
+    </a>
+  </div>
+  <h2 id="stuff">My stuff</h2>
+  <p class="sub" id="stuffSub">Your saved songs, loves, changed songs, notes and sounds live in this browser only. Save them to a file to keep a copy, or to load them on another device.</p>
+  <div class="stuff">
+    <button id="saveFile" type="button">Save to a file</button><button id="loadFile" type="button">Load a file</button><input id="file" type="file" accept=".json,application/json" hidden>
+    <p id="stuffMsg" role="status" aria-live="polite"></p>
+    <div id="clash" hidden><button id="keepMine" type="button">Keep what is here</button><button id="useFile" type="button">Use the file's</button><button id="cancelLoad" type="button">Cancel</button></div>
+    <button id="undoLoad" type="button" hidden>Undo the load</button>
+  </div>
+</main>
+<script src="js/midi-in.js"></script>
+<script src="js/my-stuff.js"></script>
+<script>
+{
+  const b = document.getElementById('midi'), msg = document.getElementById('midiMsg'), say = (t) => { msg.textContent = t; };
+  const show = (names) => {
+    b.classList.toggle('on', names.length > 0); b.textContent = names.length ? names[0] : 'Connect keyboard';
+    say(names.length ? 'Connected. Pick the Song Room, the Phone app or the Mixer, then press Play.' : 'Allowed. Plug your keyboard in by USB and it connects by itself.');
+  };
+  const midi = MidiIn.create({ onDevices: show });
+  if (!MidiIn.supported()) { b.hidden = true; say('To play with a MIDI keyboard, open this page in Chrome on a computer or an Android phone.'); }
+  else { midi.connect(true); b.onclick = async () => { say('Chrome asks once. Press Allow.'); const r = await midi.connect(); if (!r.ok) say(r.message); }; }
+}
+</script>
+<script>
+{ // My stuff: save everything to a file, or load one. Loading adds; it asks before it replaces anything, and can be undone.
+  const $ = (id) => document.getElementById(id), tell = (t) => { $('stuffMsg').textContent = t; }, and = (l) => (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0]);
+  let opened = null;
+  $('saveFile').onclick = () => {
+    if (!MyStuff.count()) { tell('Nothing is saved in this browser yet.'); return; }
+    const a = document.createElement('a'), d = new Date(), two = (n) => String(n).padStart(2, '0'); a.href = URL.createObjectURL(new Blob([MyStuff.pack()], { type: 'application/json' }));
+    a.download = 'melthead-' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    tell('Saved ' + a.download + ' to your downloads. Kid mode\'s diary is not in it: that stays on this device.');
+  };
+  $('loadFile').onclick = () => { $('file').value = ''; $('file').click(); };
+  $('file').onchange = async () => {
+    const f = $('file').files[0]; $('clash').hidden = true; if (!f) return;
+    if (f.size > 5e6) { tell('This file is too big to be a Melthead backup. Nothing was changed.'); return; }
+    opened = MyStuff.open(await f.text()); if (!opened.ok) { tell(opened.message); return; }
+    if (!opened.adds.length && !opened.clashes.length) { tell('Everything in this file is already here.'); return; }
+    if (!opened.clashes.length) { finish(false); return; }
+    tell((opened.adds.length ? 'The file adds ' + and(opened.adds) + '. ' : '') + 'Different here and in the file: ' + and(opened.clashes) + '. Which do you want?'); $('clash').hidden = false;
+  };
+  function finish(useFile) {
+    const r = MyStuff.load(opened, useFile); $('clash').hidden = true; if (!r.ok) { tell(r.message); return; } $('undoLoad').hidden = false;
+    tell('Loaded. ' + (opened.adds.length ? 'Added ' + and(opened.adds) + '. ' : '') + (opened.clashes.length ? (useFile ? 'Replaced ' : 'Kept your own ') + and(opened.clashes) + '. ' : '') + 'Reload any other Melthead window to see it there.');
+  }
+  $('keepMine').onclick = () => finish(false); $('useFile').onclick = () => finish(true);
+  $('cancelLoad').onclick = () => { $('clash').hidden = true; tell('Nothing was changed.'); };
+  $('undoLoad').onclick = () => { $('undoLoad').hidden = true; const r = MyStuff.undoLoad(); tell(r === 'all' ? 'Everything is back as it was before.' : r ? 'Undone, except the lists you changed after loading. Those were left alone.' : 'That could not be undone.'); };
+}
+</script>
+</body>
+</html>

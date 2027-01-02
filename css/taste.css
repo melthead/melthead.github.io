@@ -1,0 +1,25 @@
+/* taste.css — the Taste test (taste.html), on top of css/phone.css. Gold = playing or learned. Nothing you can tap is under 44 px. */
+html, body { height: auto; }
+body { overflow: auto; overscroll-behavior: auto; }
+[hidden] { display: none !important; }
+main { max-width: 640px; margin: 0 auto; padding: calc(var(--sat) + 12px) calc(var(--sar) + 16px) calc(var(--sab) + 40px) calc(var(--sal) + 16px); display: flex; flex-direction: column; gap: 14px; }
+p { margin: 0; } h2 { font: 700 18px/1.2 var(--display); margin: 0 0 8px; }
+.nav { justify-content: flex-end; } a.pill { text-decoration: none; color: var(--ink2); }
+.card { display: flex; flex-direction: column; gap: 12px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .fill { width: 100%; }
+#ask, #reveal, #told { display: flex; flex-direction: column; gap: 10px; }
+.side { min-height: 112px; border-radius: 16px; border: 2px solid var(--line); background: var(--deep); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.side b { font: 700 40px/1 var(--display); } .side span { font-size: 14px; color: var(--ink2); min-height: 20px; }
+.side.playing { border-color: var(--gold); background: var(--gold-card); } .side.playing b { color: var(--gold); }
+.side:disabled { opacity: .45; }
+.track { position: relative; height: 6px; border-radius: 3px; background: var(--seg); } .track i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--gold); }
+.track em { position: absolute; left: 33.33%; top: -3px; width: 2px; height: 12px; background: var(--ink2); }      /* where the Drop lands: bar 4 of 12 */
+.big { font-size: 17px; } p.big { font-weight: 650; } .judge { color: var(--ink2); } .new { color: var(--gold-hi); font-weight: 600; }
+.btn.sel { background: var(--gold); border-color: var(--gold); color: #1A1206; }
+#note, #copyOut { width: 100%; min-height: 48px; background: var(--deep); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: 16px/1.4 var(--body); user-select: text; -webkit-user-select: text; }
+#copyOut { height: 140px; font-size: 14px; }
+.lrow, .erow { padding: 10px 0; border-top: 1px solid var(--line2); } .lrow:first-child, .erow:first-child { border-top: 0; padding-top: 0; }
+.lname { font-size: 14px; color: var(--ink2); } .lsay { font-weight: 600; } .lsay::first-letter { text-transform: uppercase; } .lsay.set { color: var(--gold); }
+.ebig { font: 700 24px/1.2 var(--display); }
+.use { min-height: 48px; border-top: 1px solid var(--line2); padding-top: 12px; } .use input { width: 24px; height: 24px; accent-color: var(--gold); }
+.msg { position: fixed; z-index: 21; left: calc(12px + var(--sal)); right: calc(12px + var(--sar)); bottom: calc(12px + var(--sab)); max-width: 616px; margin: 0 auto; background: var(--card); border: 1px solid var(--gold-line); border-radius: 12px; padding: 12px 14px; }

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Drum knobs</title>
+<meta name="description" content="Set the drum by ear: nine knobs while it plays, then use it on every screen except Kid mode.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#3a1712;--deep:#270d0a;--skin:#f0d3a4;--skin2:#d9ad72;--ink:#fff1dc;--soft:#e2bda0;--hot:#ff6a3d;--line:#6d342a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:none;background:var(--bg)}
+body{position:fixed;inset:0;color:var(--ink);font:16px/1.3 -apple-system,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+main{height:100%;max-width:620px;margin:auto;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button,#home{font:500 14px/1.1 -apple-system,system-ui,sans-serif;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:3px;cursor:pointer;touch-action:manipulation}
+#home{display:grid;place-items:center;text-decoration:none}
+button[aria-pressed=true]{background:var(--skin);color:#2a0f0a;border-color:var(--skin)}button:disabled{opacity:.45}
+:focus-visible{outline:3px solid var(--hot);outline-offset:1px}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;flex:none}
+#top{display:flex;gap:10px;align-items:center;flex:none}
+#drum{flex:none;width:76px;height:76px;border-radius:50%;padding:0;border:6px solid #8d3f27;background:radial-gradient(circle at 40% 34%,var(--skin),var(--skin2));color:#3a1712;font-size:17px;font-weight:700}
+#say{flex:1;margin:0;font-size:15px}#say b{display:block;font-size:22px;line-height:1.1}
+#like{flex:none;width:92px;min-height:60px;background:var(--hot);border-color:var(--hot);color:#270d0a;font-size:17px;font-weight:700}
+#knobs{flex:1;min-height:0;display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:6px}
+.k{display:flex;flex-direction:column;align-items:center;background:var(--deep);border:2px solid transparent;border-radius:12px;padding:4px 2px;touch-action:none;cursor:ns-resize}
+.k.held{border-color:var(--hot)}
+.k svg{flex:1;min-height:0;width:100%;pointer-events:none}.k b{flex:none;font-weight:500;font-size:14px;pointer-events:none}
+#saved{position:absolute;inset:auto 10px 10px;z-index:2;background:var(--skin);color:#2a0f0a;border-radius:12px;padding:12px}
+#saved p{margin:0 0 8px}#saved pre{margin:0 0 10px;font:14px/1.4 ui-monospace,monospace;white-space:pre-wrap;user-select:text;-webkit-user-select:text}#saved button{width:100%}
+</style></head><body><main>
+<h1>Drum knobs</h1>
+<div id="top"><button id="drum" aria-label="Play or stop the drum"><span id="word">Play</span></button><p id="say" role="status">Tap Play, then slide a finger up or down on a knob.</p><button id="like">Use this drum</button></div>
+<div class="row" id="songs" role="group" aria-label="Song"></div>
+<div class="row" id="hear" role="group" aria-label="What you hear"></div>
+<div class="row" id="starts" role="group" aria-label="Starting points"></div>
+<div id="knobs"></div>
+<div class="row"><button id="bells" aria-pressed="true">Bells</button><button id="horn" aria-pressed="true">Trumpet</button><button id="undo">Undo</button><button id="ab" aria-pressed="false">Hear today's</button><a id="home" href="home.html">All screens</a></div>
+<div id="saved" role="dialog" aria-label="Saved" hidden><p id="note"></p><pre id="text"></pre><div class="row"><button id="copy">Copy for Claude</button><button id="back">Use the drum as made</button><button id="close">Keep tuning</button></div></div>
+</main>
+<script src="js/drum-knobs.js"></script><script src="js/instruments.js"></script><script src="js/composer.js"></script><script src="js/mixer.js"></script><script src="js/extras.js"></script><script src="js/song-tweaks.js"></script>
+<script>
+{
+  // Turning a knob changes this page only. "Use this drum" saves it (js/drum-knobs.js), and every page plays it from its next start.
+  const $ = (id) => document.getElementById(id), L = DrumKnobs, KEY = 'drumKnobs.page', DRUM = ['kick', 'clap', 'shaker', 'hats', 'drums'];
+  const HEAR = { Kick: ['kick'], Drums: DRUM, '+ Bass': DRUM.concat('bass'), 'Whole song': null };
+  const SONGS = { 'Neon Monsoon': ['afro', 1074], 'Golden Drift': ['afro', 1296], 'Dusty Horizon': ['deep', 1359], 'Smoky Mirage': ['late', 1844] };   // the first is the one from the clips; then the best match for bells + drums in three styles
+  let title = 'Dusty Horizon', bells = true, horn = true, groove = null;
+  let v = Object.assign({}, L.read() || L.START['Low hands']), hear = 'Drums', past = [], today = false, eng = null; const drum = L.make(v);
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { if (s.v && !L.read()) v = L.clean(s.v); if (HEAR[s.hear] !== undefined) hear = s.hear; if (SONGS[s.title]) title = s.title; bells = s.bells !== false; horn = s.horn !== false; } } catch (e) { /* first visit */ }
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ v, hear, title, bells, horn })); } catch (e) { /* private browsing */ } };
+  const say = (t) => { $('say').textContent = t; };
+
+  // ---- sound: the app's own engine, looping one song's Groove ----
+  function push() {
+    drum.set(today ? L.START.Today : v); if (!eng) return;
+    eng.band.refreshDrums();
+    for (const l of Band.LAYERS) { eng.band.setFader(l, (!HEAR[hear] || HEAR[hear].includes(l)) && (bells || (l !== 'bells' && l !== 'guitar') ? 1 : 0)); }
+    eng.band.setExtraFader('trumpet', HEAR[hear] || !horn ? 0 : 1.3);
+  }
+  function loadSong() {
+    const [style, seed] = SONGS[title], opts = { off: { sax: true }, extras: [{ id: 'trumpet' }] }; if (seed === 1074) opts.beats = { shaker: 'club' };
+    const song = SongTweaks.copyOf(Composer.makeSong(style, seed), opts), p = eng.player, on = p.state.playing; if (on) p.stop();
+    groove = song.sections.find((s) => s.name === 'Groove');
+    p.setAutoMix(false); p.load(song); p.state.barA = groove.start + 8; SongTweaks.sync(eng.band, p); push(); if (on) p.start();
+  }
+  function build() {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }), band = Band.createBand(ctx, { drums: drum }), player = Mixer.createPlayer(ctx, band);
+    setInterval(() => { const s = player.state; if (s.barA >= groove.start + groove.bars) s.barA = groove.start + 8; }, 60);   // the same 8 bars, round and round
+    eng = { ctx, band, player }; const kick = band.kick;
+    band.kick = function (t) { kick.apply(band, arguments); const wait = (t - ctx.currentTime) * 1000; setTimeout(() => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $('drum').animate([{ transform: 'scale(1.05)' }, { transform: 'scale(1)' }], 180); }, Math.max(0, wait)); };
+    loadSong();
+  }
+  $('drum').onclick = () => { try { if (!eng) build(); eng.ctx.resume(); const on = !eng.player.state.playing; if (on) eng.player.start(); else eng.player.stop(); $('word').textContent = on ? 'Stop' : 'Play'; } catch (e) { say('The sound could not start: ' + e.message); } };
+
+  // ---- knobs ----
+  const A = (d) => { const r = (d - 90) * Math.PI / 180; return (40 + 31 * Math.cos(r)).toFixed(2) + ' ' + (40 + 31 * Math.sin(r)).toFixed(2); };
+  const arc = (from, to) => 'M' + A(from) + ' A31 31 0 ' + (to - from > 180 ? 1 : 0) + ' 1 ' + A(to);
+  $('knobs').innerHTML = L.KNOBS.map((k) => `<div class="k" id="k-${k.id}" role="slider" tabindex="0" aria-label="${k.name}" aria-valuemin="0" aria-valuemax="10"><svg viewBox="0 0 80 76"><path d="${arc(-135, 135)}" fill="none" stroke="#6d342a" stroke-width="7" stroke-linecap="round"/><path class="on" fill="none" stroke="#ff6a3d" stroke-width="7" stroke-linecap="round"/><circle cx="40" cy="40" r="22" fill="#8d3f27"/><text x="40" y="47" text-anchor="middle" font-size="20" font-weight="700" fill="#fff1dc"></text></svg><b>${k.name}</b></div>`).join('');
+  function paint() {
+    const shown = today ? L.START.Today : v;
+    for (const k of L.KNOBS) { const el = $('k-' + k.id), x = shown[k.id]; el.setAttribute('aria-valuenow', x); el.querySelector('.on').setAttribute('d', arc(-135, -135 + Math.max(0.5, 27 * x))); el.querySelector('text').textContent = String(Math.round(x * 100) / 100); }
+    for (const b of $('songs').children) b.setAttribute('aria-pressed', b.textContent === title);
+    $('bells').setAttribute('aria-pressed', bells); $('bells').textContent = bells ? 'Bells on' : 'Bells off'; $('horn').setAttribute('aria-pressed', horn); $('horn').textContent = horn ? 'Trumpet on' : 'Trumpet off';
+    for (const b of $('hear').children) b.setAttribute('aria-pressed', b.textContent === hear);
+    for (const b of $('starts').children) b.setAttribute('aria-pressed', !today && L.KNOBS.every((k) => L.START[b.textContent][k.id] === v[k.id]));
+    $('ab').setAttribute('aria-pressed', today); $('ab').textContent = today ? 'Back to mine' : "Hear today's"; $('undo').disabled = !past.length;
+  }
+  const change = (id, x) => { today = false; v = Object.assign({}, v, { [id]: Math.max(0, Math.min(10, Math.round(x * 4) / 4)) }); push(); paint(); keep(); };
+  const tell = (k) => { $('say').innerHTML = '<b>' + k.name + ' ' + v[k.id] + '</b>' + k.about + '. Today it is ' + k.today + '.'; };
+  const mark = () => { past.push(v); if (past.length > 50) past.shift(); };
+  for (const k of L.KNOBS) {
+    const el = $('k-' + k.id); let from = null;
+    // Up or right turns it up, whichever way the finger went further. 22 pixels to a step, so a finger can stop between numbers.
+    el.onpointerdown = (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); if (today) { today = false; push(); } mark(); from = { y: e.clientY, x: e.clientX, v: v[k.id] }; el.classList.add('held'); tell(k); };
+    el.onpointermove = (e) => { if (from) { const up = from.y - e.clientY, right = e.clientX - from.x; change(k.id, from.v + (Math.abs(up) >= Math.abs(right) ? up : right) / 22); tell(k); } };
+    el.onpointerup = el.onpointercancel = () => { if (from && past.length && past[past.length - 1][k.id] === v[k.id]) past.pop(); from = null; el.classList.remove('held'); paint(); };
+    el.ondblclick = () => { mark(); change(k.id, k.today); tell(k); };
+    el.onkeydown = (e) => { const d = { ArrowUp: 0.5, ArrowRight: 0.5, ArrowDown: -0.5, ArrowLeft: -0.5 }[e.key]; if (d) { e.preventDefault(); mark(); change(k.id, v[k.id] + d); tell(k); } };
+  }
+  $('songs').innerHTML = Object.keys(SONGS).map((n) => `<button>${n}</button>`).join('');
+  $('songs').onclick = (e) => { if (e.target.tagName === 'BUTTON') { title = e.target.textContent; if (eng) loadSong(); paint(); keep(); } };
+  $('bells').onclick = () => { bells = !bells; if (HEAR[hear]) hear = 'Whole song'; push(); paint(); keep(); }; $('horn').onclick = () => { horn = !horn; if (HEAR[hear]) hear = 'Whole song'; push(); paint(); keep(); };
+  $('hear').innerHTML = Object.keys(HEAR).map((n) => `<button>${n}</button>`).join(''); $('starts').innerHTML = Object.keys(L.START).map((n) => `<button>${n}</button>`).join('');
+  $('hear').onclick = (e) => { if (e.target.tagName === 'BUTTON') { hear = e.target.textContent; push(); paint(); keep(); } };
+  $('starts').onclick = (e) => { if (e.target.tagName === 'BUTTON') { mark(); today = false; v = Object.assign({}, L.START[e.target.textContent]); push(); paint(); keep(); } };
+  $('undo').onclick = () => { if (past.length) { today = false; v = past.pop(); push(); paint(); keep(); } };
+  $('ab').onclick = () => { today = !today; push(); paint(); };
+
+  // ---- use this drum everywhere, or go back to the drum as made ----
+  const line = () => 'My drum: ' + L.KNOBS.map((k) => k.name + ' ' + v[k.id]).join(', ') + ' (song: ' + title + ', ' + hear + ', bells ' + (bells ? 'on' : 'off') + ', trumpet ' + (horn ? 'on' : 'off') + ')';
+  const note = (t) => { $('note').textContent = t; $('text').textContent = line(); $('saved').hidden = false; };
+  $('like').onclick = () => { today = false; push(); paint(); note(L.save(v) ? 'Saved. Every screen with our own band plays this drum the next time you open it, except Kid mode, which keeps its own.' : 'This browser is not letting the page save. Copy the line instead.'); };
+  $('back').onclick = () => { L.clear(); mark(); v = Object.assign({}, L.START.Today); push(); paint(); keep(); note('Every page is back to the drum as made. Undo brings your knobs back here; press Use this drum to save them again.'); };
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText(line()); $('note').textContent = 'Copied. Paste it into the chat.'; } catch (e) { $('note').textContent = 'Copying is blocked here. Press and hold the line to copy it.'; } };
+  $('close').onclick = () => { $('saved').hidden = true; };
+  // Nothing on this page scrolls, so no finger movement may reach the page around it.
+  document.addEventListener('touchmove', (e) => { if (!e.target.closest('#saved')) e.preventDefault(); }, { passive: false });
+  paint(); push(); window.DrumPage = { get eng() { return eng; }, get v() { return v; } };
+}
+</script></body></html>

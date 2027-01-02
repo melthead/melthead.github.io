@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0D0C">
+<!--mock--><title>Mock: kid-parrot</title><meta name="robots" content="noindex"><!--/mock--><title>Animal Band</title>
+<link rel="stylesheet" href="css/phone.css">
+<style>
+/* kids.html — kid mode. Page-only looks; the shared colours, buttons and sheets come from css/phone.css.
+   The idea: a toy with a lid. Ten animal friends switch the band's instruments on and off, eight rainbow
+   pads play notes that always fit the song, one big red button freezes the band, a turtle and a rabbit
+   change the speed. Nothing scrolls, nothing is small, and nothing here can get a child stuck. */
+.kid { height: 100vh; height: 100svh; display: grid; gap: 8px;
+       grid-template-columns: minmax(0, 1fr); grid-template-rows: 60px auto minmax(0, 1fr) 58px;
+       grid-template-areas: "top" "friends" "pads" "speed";
+       padding: calc(var(--sat) + 10px) calc(var(--sar) + 10px) calc(var(--sab) + 10px) calc(var(--sal) + 10px); }
+.top { grid-area: top; display: flex; gap: 8px; }
+.speed { grid-area: speed; display: flex; gap: 8px; }
+.friends { grid-area: friends; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.pads { grid-area: pads; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 8px; touch-action: none; }
+
+/* big top buttons */
+.kbtn { flex: 1; border-radius: 18px; font: 800 20px/1 var(--display); display: flex; align-items: center; justify-content: center; gap: 8px;
+        touch-action: none; box-shadow: inset 0 -5px 0 rgba(0,0,0,.25); }
+.kbtn svg { width: 26px; height: 26px; flex: none; }
+.kbtn:active { filter: brightness(1.15); }
+#play { background: var(--gold); color: #1A1206; }
+#play.playing { background: #3A342D; color: var(--ink); }
+#freeze { flex: 1.35; background: var(--red); color: #fff; }
+/* frozen must be impossible to miss: the button turns ice blue and says Go!, and the whole band goes blue */
+#freeze.frozen { background: #3B82F6; animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: inset 0 -5px 0 rgba(0,0,0,.25), 0 0 0 5px rgba(59,130,246,.45); } }
+/* pads or piano: the child's own choice, so it sits out here and not behind the lock. It shows what a tap brings. */
+#swap { flex: none; width: 60px; border-radius: 18px; background: var(--card); border: 3px solid var(--line2); display: flex; align-items: center; justify-content: center; touch-action: none; }
+#swap svg { width: 40px; height: 40px; }
+#swap:active { filter: brightness(1.3); }
+#lock { align-self: center; color: var(--muted); touch-action: none; }
+#lock svg { width: 20px; height: 20px; }
+
+/* animal friends: off = dim and grey, on = full colour inside a gold ring */
+.friend { position: relative; height: clamp(64px, 10.5svh, 92px); border-radius: 16px; background: var(--card); border: 3px solid var(--line2);
+          display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 0 4px;
+          font: 700 13px/1 var(--body); color: var(--muted); touch-action: none; }
+.friend svg { flex: none; align-self: flex-start; height: calc(100% - 22px); width: calc(100% - 9px); filter: grayscale(1); opacity: .5; transition: transform .1s ease-out; transform-origin: 50% 90%; scale: var(--size, 1); }
+.friend.on { border-color: var(--gold); background: var(--gold-card); color: var(--gold-hi); box-shadow: 0 0 0 1px var(--gold); }
+.friend.on svg { filter: none; opacity: 1; }
+.friend.hit svg { transform: scale(1.16) translateY(-3px); transition-duration: .03s; }
+/* how loud this animal is: the bar at its side fills up, and the animal itself grows (--size). Slide up or down to change it */
+.friend .level { position: absolute; right: 3px; top: 8px; bottom: 24px; width: 5px; border-radius: 3px; background: rgba(255,255,255,.14); overflow: hidden; opacity: 0; }
+.friend .level b { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--level, .583) * 100%); min-height: 5px; border-radius: 3px; background: currentColor; }
+.friend.on .level { opacity: 1; }
+/* switched on but resting (the songbird only sings in some bars): slow breathing, so it never looks broken */
+.friend.wait svg { animation: breathe 2.4s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(.93); opacity: .7; } }
+.frozen .friend.on { border-color: #3B82F6; box-shadow: 0 0 0 1px #3B82F6; background: #10203A; color: #9CC3FF; }
+.frozen .friend.on svg { filter: grayscale(.8) brightness(.85); animation: none; }   /* asleep, not gone */
+
+/* rainbow pads, low notes at the bottom, like stairs */
+.pad { grid-row: var(--r); grid-column: var(--c); border-radius: 22px; background: var(--k); touch-action: none;
+       font: 800 34px/1 var(--display); color: rgba(0,0,0,.42); box-shadow: inset 0 -7px 0 rgba(0,0,0,.22);
+       transition: transform .08s, filter .08s; }
+.pad.down { transform: scale(.95); filter: brightness(1.3); box-shadow: inset 0 -2px 0 rgba(0,0,0,.22), 0 0 22px var(--k); }
+
+/* piano keys (the button in the top row swaps them with the pads): white keys with a rainbow foot, black keys on top.
+   A key lights up in its own colour while held. Black keys are never narrower than a fingertip (44 px). */
+.keys { grid-area: pads; position: relative; display: none; grid-template-columns: repeat(var(--w, 8), minmax(0, 1fr)); gap: 4px; touch-action: none; }
+.keysmode .pads { display: none; }
+.keysmode .keys { display: grid; }
+.key { touch-action: none; transition: transform .06s, filter .06s; }
+.key.white { grid-row: 1; grid-column: var(--c); border-radius: 6px 6px 18px 18px; background: #F2EEE8; box-shadow: inset 0 -16px 0 var(--k), inset 0 -22px 0 rgba(0,0,0,.08); }
+.key.black { position: absolute; top: 0; z-index: 1; height: 58%; width: max(44px, calc((100% - (var(--w, 8) - 1) * 4px) / var(--w, 8) * .62));
+             left: calc((100% + 4px) * var(--at) / var(--w, 8) - 2px); transform: translateX(-50%);
+             border-radius: 0 0 14px 14px; background: #1B1B1F; border: 2px solid #000; box-shadow: inset 0 -10px 0 var(--k); }
+.key.down { background: var(--k); filter: brightness(1.1); box-shadow: 0 0 22px var(--k); }
+.key.white.down { transform: translateY(3px); }
+.key.black.down { transform: translateX(-50%) translateY(3px); }
+#logSheet { z-index: 51; }
+#logText { white-space: pre-wrap; font: 500 14px/1.5 var(--body); color: var(--ink2); user-select: text; -webkit-user-select: text; }
+#grown .way-out .btn, #logSheet .way-out .btn { padding-left: 8px; padding-right: 8px; }
+/* turtle and rabbit */
+.pace { flex: 1; border-radius: 18px; background: var(--card); border: 3px solid var(--line2); display: flex; align-items: center; justify-content: center; gap: 8px;
+        font: 800 18px/1 var(--display); color: var(--ink2); touch-action: none; }
+.pace svg { height: 44px; width: 56px; flex: none; }
+.pace.on { border-color: var(--teal); background: var(--teal-card); color: var(--teal); box-shadow: 0 0 0 1px var(--teal); }
+
+#sparks { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+
+/* full-screen covers: start, "tap to keep playing", grown-up hold, all done */
+.cover { position: fixed; inset: 0; z-index: 40; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+         background: var(--bg); text-align: center;
+         padding: calc(var(--sat) + 16px) calc(var(--sar) + 16px) calc(var(--sab) + 16px) calc(var(--sal) + 16px); }
+.cover.on { display: flex; }
+#start .crew { display: flex; gap: 6px; justify-content: center; margin-bottom: 14px; }
+#start .crew svg { width: 58px; height: 58px; }
+#start .crew svg:nth-child(odd) { transform: translateY(8px); }
+#go { width: min(62vw, 52svh, 250px); height: min(62vw, 52svh, 250px); border-radius: 50%; background: var(--gold); color: #1A1206;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font: 800 32px/1 var(--display);
+      box-shadow: inset 0 -10px 0 rgba(0,0,0,.2), 0 0 0 10px var(--gold-card), 0 0 0 12px var(--gold-line); }
+#go svg { width: 38%; height: 38%; margin-left: 8%; }
+#go:active { filter: brightness(1.12); transform: scale(.97); }
+#paused { z-index: 60; background: rgba(14,13,12,.94); }
+#resume { width: min(84vw, 380px); min-height: 150px; border-radius: 28px; background: var(--gold); color: #1A1206; font: 800 26px/1.15 var(--display); padding: 16px; }
+
+/* the grown-up hold: two spots in OPPOSITE corners of the screen, both held for two seconds. They are that far
+   apart on purpose: one small hand cannot reach both, and a child alone cannot hold a phone and press two corners.
+   There is no moving hint and no filling ring: nothing here shows a child what to do, the words say it. */
+#gate { z-index: 45; background: rgba(14,13,12,.9); }
+.holdcard { width: min(100%, 420px); background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px 14px; display: flex; flex-direction: column; gap: 16px; }
+.spot { position: absolute; width: 72px; height: 72px; border-radius: 50%; touch-action: none;
+        background: var(--deep); border: 3px dashed var(--muted); color: var(--muted); display: flex; align-items: center; justify-content: center; }
+.spot[data-spot="0"] { top: calc(var(--sat) + 10px); left: calc(var(--sal) + 10px); }
+.spot[data-spot="1"] { bottom: calc(var(--sab) + 10px); right: calc(var(--sar) + 10px); }
+.spot svg { width: 28px; height: 28px; }
+.spot.down { border-style: solid; border-color: var(--teal); color: var(--ink); }
+/* the second step: a sum written in words, so it needs reading. Ten number buttons, each big enough for a thumb. */
+#sum { z-index: 58; background: rgba(14,13,12,.96); }
+#sum .holdcard { gap: 12px; }
+#sumAsk { font: 700 19px/1.25 var(--display); color: var(--ink); }
+#sumTyped { font: 800 26px/1 var(--display); color: var(--gold-hi); min-height: 26px; letter-spacing: 6px; }
+#sumKeys { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+#sumKeys .btn { min-height: 50px; padding: 0; font: 800 20px/1 var(--display); touch-action: manipulation; }
+.calm { font: 800 30px/1.2 var(--display); color: var(--gold-hi); }
+#done { z-index: 55; }
+#done svg.moon { width: 96px; height: 96px; }
+
+/* the grown-up sheet */
+#grown { z-index: 50; }
+#grown .opts { display: flex; gap: 8px; flex-wrap: wrap; }
+/* each button starts as wide as its words, then they share what is left: a phone with a wide font still fits "Medium" */
+#grown .opts .pill { flex: 1 1 auto; justify-content: center; min-width: 56px; padding: 0 9px; }
+#grown p { margin: 0; }
+#grown .label { font-size: 13px; }
+#grown a.btn { text-decoration: none; color: var(--ink); }
+/* on a short screen the settings scroll, but the way out stays in reach at the bottom */
+#grown .way-out { position: sticky; bottom: 0; background: var(--bg); padding: 8px 0 2px; margin-top: auto; }
+
+/* phone on its side: everything in three rows, animals in one row, pads eight across and rising like stairs */
+@media (orientation: landscape) and (max-height: 520px) {
+  .kid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: 50px 84px minmax(0, 1fr);
+         grid-template-areas: "top speed" "friends friends" "pads pads"; gap: 6px;
+         padding: calc(var(--sat) + 8px) calc(var(--sar) + 10px) calc(var(--sab) + 8px) calc(var(--sal) + 10px); }
+  .friends { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .friend { height: 84px; }
+  .pads { grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 6px; }
+  .pad { grid-row: 1; grid-column: var(--n); align-self: end; height: calc(58% + var(--n) * 5.25%); }
+  .pace svg { height: 38px; width: 48px; }
+  .cover { gap: 10px; }
+  #start .crew svg { width: 44px; height: 44px; }
+  #go { width: min(46svh, 200px); height: min(46svh, 200px); font-size: 24px; }
+  .calm { font-size: 24px; }
+  #done svg.moon { width: 60px; height: 60px; }
+  #sum .holdcard { gap: 8px; padding: 12px 14px; }
+  #sumKeys .btn { min-height: 46px; }
+  /* settings side by side, so every button is on screen without scrolling */
+  #grown.on { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; }
+  #grown > .h1, #grown > .way-out { grid-column: 1 / -1; }
+}
+
+/* a tablet (2026-12-25). Until then an iPad got the phone's sizes stretched over a wide screen: small animals in wide
+   boxes, and on its side eight flat strips for pads. Upright: two rows of big animals, pads two across.
+   An iPad sharing its screen with another app is narrower than this and keeps the phone layout. */
+@media (min-width: 700px) and (min-height: 600px) {
+  .kid { gap: 12px; grid-template-rows: 84px auto minmax(0, 1fr) 84px;
+         padding: calc(var(--sat) + 14px) calc(var(--sar) + 14px) calc(var(--sab) + 14px) calc(var(--sal) + 14px); }
+  .top, .speed, .pads { gap: 12px; }
+  .friends { gap: 10px; }
+  .kbtn { font-size: 30px; border-radius: 24px; gap: 12px; }
+  .kbtn svg { width: 38px; height: 38px; }
+  #swap { width: 84px; }
+  #swap svg { width: 56px; height: 56px; }
+  #lock { width: 64px; height: 64px; }
+  #lock svg { width: 28px; height: 28px; }
+  .friend { height: clamp(100px, 14svh, 170px); border-radius: 22px; border-width: 4px; font-size: 20px; padding: 5px 0 8px; }
+  .friend svg { height: calc(100% - 28px); width: calc(100% - 13px); }
+  .friend .level { right: 4px; top: 12px; bottom: 34px; width: 8px; border-radius: 5px; }
+  .friend .level b { border-radius: 5px; min-height: 9px; }
+  .pad { font-size: 56px; border-radius: 28px; }
+  .pace { font-size: 26px; border-radius: 24px; gap: 14px; }
+  .pace svg { height: 64px; width: 82px; }
+  #start .crew { gap: 14px; margin-bottom: 26px; }
+  #start .crew svg { width: 104px; height: 104px; }
+  #go { width: 320px; height: 320px; font-size: 42px; }
+  /* the settings and the diary: a column in the middle, not lines running from edge to edge */
+  .sheet { padding-left: max(var(--sal) + 16px, (100vw - 720px) / 2); padding-right: max(var(--sar) + 16px, (100vw - 720px) / 2); }
+}
+/* a tablet on its side: all ten animals in one row, pads four across in two rows */
+@media (min-width: 1000px) and (min-height: 600px) and (orientation: landscape) {
+  .friends { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .friend { height: clamp(120px, 20svh, 170px); }
+  .pads { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .pad { grid-row: var(--wr); grid-column: var(--wc); }
+}
+</style>
+</head>
+<body>
+<div class="kid" id="kid">
+  <div class="top">
+    <button class="kbtn" id="play" aria-label="Play or stop"></button>
+    <button class="kbtn" id="freeze">Freeze!</button>
+    <button id="swap"></button>
+    <button class="round" id="lock" aria-label="For grown-ups"></button>
+  </div>
+  <div class="friends" id="friends"></div>
+  <div class="pads" id="pads"></div>
+  <div class="keys" id="keys"></div>
+  <div class="speed">
+    <button class="pace" id="slow" aria-label="Slow"></button>
+    <button class="pace" id="fast" aria-label="Fast"></button>
+  </div>
+</div>
+<canvas id="sparks"></canvas>
+
+<!-- Start: phones only let sound begin from a tap, so the first thing on the page is one giant button. -->
+<div class="cover on" id="start">
+  <div class="crew" id="crew"></div>
+  <button id="go" aria-label="Play"></button>
+</div>
+
+<!-- For grown-ups, step 1: the two circles in opposite corners, held together for two seconds. A resting palm,
+     one finger or one small hand cannot do it. -->
+<div class="cover" id="gate">
+  <div class="spot" data-spot="0"></div>
+  <div class="holdcard">
+    <div class="h1">For grown-ups</div>
+    <div class="hint">Put one finger on each circle, in the two corners, and keep them there for 2 seconds.</div>
+    <button class="btn" id="gateClose">Back to playing</button>
+  </div>
+  <div class="spot" data-spot="1"></div>
+</div>
+
+<!-- For grown-ups, step 2: a times-table sum in words. The numbers change every time; one wrong answer
+     closes it, and the next sum comes 30 seconds later. -->
+<div class="cover" id="sum">
+  <div class="holdcard">
+    <div class="h1">For grown-ups</div>
+    <div id="sumAsk"></div>
+    <div id="sumTyped" aria-live="polite"></div>
+    <div id="sumKeys"></div>
+    <button class="btn" id="sumClose">Back</button>
+  </div>
+</div>
+
+<div class="sheet" id="grown">
+  <div class="h1">Grown-up settings</div>
+  <div class="card">
+    <div class="label">Play on (all only play notes that fit the song)</div>
+    <div class="opts" id="playOpts" style="margin-top:10px">
+      <button class="pill" data-play="pads">Pads</button><button class="pill" data-play="chords">Chords</button><button class="pill" data-play="keys">Piano keys</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="label">Loudest it can get</div>
+    <div class="opts" id="capOpts" style="margin-top:10px">
+      <button class="pill" data-cap="0.35">Quiet</button><button class="pill" data-cap="0.6">Medium</button><button class="pill" data-cap="0.85">Loud</button><button class="pill" data-cap="1">Full</button>
+    </div>
+    <p class="hint" style="margin-top:10px">This limits this page only. The device's own volume buttons still work: turn them down before using headphones.</p>
+  </div>
+  <div class="card">
+    <div class="label">The child's own notes, over the band</div>
+    <div class="opts" id="notesOpts" style="margin-top:10px">
+      <button class="pill" data-notes="normal">Normal</button><button class="pill" data-notes="loud">Loud</button><button class="pill" data-notes="loudest">Loudest</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="label">Play timer</div>
+    <div class="opts" id="timerOpts" style="margin-top:10px">
+      <button class="pill" data-min="0">Off</button><button class="pill" data-min="5">5 min</button><button class="pill" data-min="10">10 min</button><button class="pill" data-min="15">15 min</button>
+    </div>
+    <p class="hint" style="margin-top:10px">When time is up the music fades out slowly and an "All done" screen stays until a grown-up holds the two corner circles and answers the sum. Reloading the page does not reset it.</p>
+  </div>
+  <div class="card">
+    <div class="label">Keep your child on this page</div>
+    <p class="hint" style="margin-top:8px">Android: turn on App pinning (Settings, Security), then pin this page. iPhone and iPad: turn on Guided Access (Settings, Accessibility), then triple-click the side or top button. On an iPad this also stops a whole hand on the glass from swiping to another app, which cuts the sound out.</p>
+  </div>
+  <div class="row way-out"><a class="btn big grow" id="toMixer" href="home.html">All screens</a><button class="btn big grow" id="logOpen">How it went</button><button class="btn big primary grow" id="grownClose">Close</button></div>
+</div>
+
+<!-- The diary of play sessions (js/kid-log.js), behind the same lock as the settings. -->
+<div class="sheet" id="logSheet">
+  <div class="h1">How it went</div>
+  <p class="hint">A short note about each play session, newest first. Kept on this device only: nothing is sent anywhere.</p>
+  <div class="card"><div id="logText"></div></div>
+  <div class="row way-out"><button class="btn big grow" id="logCopy">Copy</button><button class="btn big grow" id="logClear">Clear</button><button class="btn big primary grow" id="logClose">Back</button></div>
+</div>
+
+<!-- Time is up. Calm, and only the grown-up hold and sum take it away. -->
+<div class="cover" id="done">
+  <svg class="moon" viewBox="0 0 64 64" aria-hidden="true"><path d="M44 8a26 26 0 1 0 12 36A21 21 0 0 1 44 8z" fill="#FFD27A"/><path d="M50 14l1.6 4.4L56 20l-4.4 1.6L50 26l-1.6-4.4L44 20l4.4-1.6z" fill="#F2EEE8"/></svg>
+  <div class="calm">All done!<br>Great playing.</div>
+  <div class="hint">Grown-up: put one finger on each circle, in the two corners, and keep them there for 2 seconds.</div>
+  <div class="spot" data-spot="0"></div><div class="spot" data-spot="1"></div>
+</div>
+
+<!-- A phone call, an alarm or another app took the sound away. One big button brings it back. -->
+<div class="cover" id="paused"><button id="resume">Tap to keep playing</button></div>
+
+<script src="js/instruments.js"></script>
+<script src="js/composer.js"></script>
+<script src="js/mixer.js"></script>
+<script src="js/phone-audio.js"></script>
+<script src="js/chords.js"></script>
+<script src="js/kid-log.js"></script>
+<script src="js/kids.js"></script>
+<!--mock--><script>
+// mock-of: kids.html
+// kid-parrot.js — a MOCK of two ideas for kid mode, to try with a child before anything is built into the app.
+//
+//   1. The parrot: play something, tap the parrot, and it sings your tune with the band.
+//   2. "Tell me": a card where a child says what they like. The mock does NOT record: it only shows start and stop.
+//
+// It is the real kid mode with this file on top: design/build-mocks.js puts it on the site as mock-kid-parrot.html, on
+// every publish. test/mock-check.js checks it still works on today's kid mode.
+// The real parrot will play on the band's own clock through js/extras.js; this one uses a small sound of its own.
+// Behind the lock, "How it went" lists what the child tapped and when, so nobody has to take notes.
+(function () {
+  'use strict';
+  const PA = window.PhoneAudio, $ = (id) => document.getElementById(id);
+  const BIRD = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M25 44l-9 18 9-3 3 4 6-16z" fill="#2F7DE1"/><ellipse cx="32" cy="38" rx="15" ry="18" fill="#E5484D"/>' +
+    '<path d="M18 34q-3 15 9 21 5-12-1-23z" fill="#FFD23C"/><path d="M18 38q-2 12 8 17 3-7 1-13z" fill="#2F7DE1"/><circle cx="34" cy="19" r="14" fill="#E5484D"/>' +
+    '<ellipse cx="38" cy="19" rx="8" ry="7.5" fill="#fff"/><circle cx="38" cy="17.5" r="3" fill="#1B1B1F"/><path class="up" d="M44 14q13 1 11 14-5-5-11-5z" fill="#F5B841"/><path class="low" d="M44 24q5 0 7 5-5 2-8-1z" fill="#A8730F"/>' +
+    '<path d="M30 6q-4-5-8-3 1 5 6 6z" fill="#E5484D"/></svg>';
+  const MIC = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="22" y="6" width="20" height="33" rx="10" fill="#FF7AD1"/><path d="M13 30a19 19 0 0 0 38 0M32 49v9M22 58h20" stroke="#F2EEE8" stroke-width="5" fill="none" stroke-linecap="round"/></svg>';
+  const css = document.createElement('style'); css.textContent = `
+    #parrot, #mic { position: relative; flex: 1; border-radius: 18px; background: var(--card); border: 3px solid var(--line2); display: flex; align-items: center; justify-content: center; gap: 8px; font: 800 18px/1.05 var(--display); color: var(--ink2); touch-action: none; }
+    #parrot svg, #mic svg { width: 46px; height: 46px; flex: none; }
+    #parrot svg { transform-origin: 50% 95%; transition: transform .15s; }
+    #parrot.lean { border-color: var(--teal); color: var(--teal); }
+    #parrot.lean svg { animation: lean .7s ease-in-out infinite; }
+    #parrot.listen { border-color: var(--red); color: #FF9C9F; animation: glow 1s ease-in-out infinite; }
+    #parrot.sing { border-color: var(--gold); background: var(--gold-card); color: var(--gold-hi); box-shadow: 0 0 0 1px var(--gold); }
+    #parrot.sing.hit svg { transform: scale(1.18) translateY(-3px); transition-duration: .03s; }
+    #parrot.wiggle svg { animation: wig .25s ease-in-out 6; }
+    #parrot i { position: absolute; top: 3px; right: 7px; font: 800 20px/1 var(--display); color: var(--gold-hi); display: none; }
+    #parrot.knows i { display: block; }
+    .frozen #parrot.sing { border-color: #3B82F6; background: #10203A; color: #9CC3FF; box-shadow: none; }
+    @keyframes lean { 50% { transform: rotate(-14deg) translateY(-3px); } }
+    @keyframes wig { 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+    @keyframes glow { 50% { box-shadow: 0 0 0 5px rgba(229,72,77,.35); } }
+    #tell { z-index: 50; background: rgba(14,13,12,.97); gap: 22px; text-align: center; }
+    #tell .calm { max-width: 640px; padding: 0 16px; }
+    #tell .face { width: min(34vmin, 220px); height: min(34vmin, 220px); }
+    #tell.talk .face .low { animation: beak .3s ease-in-out infinite; }
+    @keyframes beak { 50% { transform: translateY(4px); } }
+    #tellStop { width: min(40vmin, 230px); height: min(40vmin, 230px); border-radius: 50%; background: var(--red); display: flex; align-items: center; justify-content: center; color: #fff; animation: glow 1.2s ease-in-out infinite; }
+    #tellStop svg { width: 55%; height: 55%; }
+    #tell.thanks #tellStop { visibility: hidden; }
+    @media (min-width: 700px) and (min-height: 600px) { .kid { grid-template-rows: 84px auto minmax(0, 1fr) 112px; } #parrot { flex: 1.7; font-size: 24px; } #parrot svg { width: 88px; height: 88px; } #parrot i { font-size: 34px; } }
+    @media (min-width: 700px) and (max-width: 1000px) and (min-height: 600px) { .speed .pace { gap: 6px; padding: 0 8px; } .speed .pace svg { width: 60px; } .speed .pace span { font-size: 20px; } #parrot { flex: 1.5; } }
+    @media (max-width: 479px) { .pace span, #parrot .full, #mic span { display: none; } .pace svg { width: 48px; } #parrot svg { width: 40px; height: 40px; } }
+    @media (orientation: landscape) and (max-height: 520px) { .pace span, #parrot .full, #mic span { display: none; } .pace svg, #parrot svg, #mic svg { width: 36px; height: 36px; } #tell { gap: 8px; } }
+    @media (prefers-reduced-motion: reduce) { #parrot, #parrot svg, #tellStop { animation: none !important; } }`;
+  document.head.appendChild(css);
+  const row = document.querySelector('.speed');
+  row.insertAdjacentHTML('beforeend', '<button id="parrot">' + BIRD + '<span class="full"></span><i>♪</i></button><button id="mic" aria-label="Tell me what you think">' + MIC + '<span>Tell me</span></button>');
+  document.body.insertAdjacentHTML('beforeend', '<div class="cover" id="tell"><div class="face">' + BIRD + '</div><div class="calm" id="tellAsk"></div><button id="tellStop" aria-label="Stop"><svg viewBox="0 0 64 64"><rect x="13" y="13" width="38" height="38" rx="7" fill="currentColor"/></svg></button></div>');
+  const bird = $('parrot');
+  if ($('toMixer')) $('toMixer').style.display = 'none';            // the mock is one page: there is no mixer to go back to
+
+  // ---------- what the child did, for the grown-up ----------
+  const t0 = Date.now(), trail = [];
+  const note = (s) => { const k = Math.round((Date.now() - t0) / 1000); trail.push(Math.floor(k / 60) + ':' + String(k % 60).padStart(2, '0') + '  ' + s); if (trail.length > 300) trail.shift(); };
+  if (window.KidLog) { const old = KidLog.text; KidLog.text = () => 'THE MOCK: minutes and seconds since the page opened\n' + (trail.join('\n') || 'nothing yet') + '\n\n' + old(); }
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#go')) note('first Play'); }, true);
+  $('lock').addEventListener('pointerdown', () => note('tapped the lock'));
+
+  // ---------- remember what the fingers play ----------
+  const GRID = 2, MIN_NOTES = 3, LAG = 0.03;                        // GRID: snap to eighths (2 sixteenths)
+  let buf = [], fresh = false, tune = null, state = 'quiet', anchor = 0, booked = null, lastTap = -1e9, taught = false, oneLoop = false, listenFrom = 0;
+  const g = () => PA.get(), clock = () => (g() ? g().player.clock() : null);
+  const posNow = () => { const c = clock(), x = g().ctx; const lag = Math.min(0.25, LAG + (x.outputLatency || x.baseLatency || 0)); return c.step - (c.t - (x.currentTime - lag)) * c.bpm / 15; };
+  // Only notes from fingers on pads and keys count, not the animals' little hellos.
+  let finger = false; const on0 = PA.noteOn, off0 = PA.noteOff;
+  for (const type of ['pointerdown', 'pointermove']) {             // a slide plays notes too
+    document.addEventListener(type, (e) => { finger = !!(e.target.closest && e.target.closest('#pads, #keys')); }, true);
+    document.addEventListener(type, () => { finger = false; });
+  }
+  PA.noteOn = function (m, v) {
+    on0(m, v);
+    if (!finger || !PA.isPlaying()) return;
+    buf.push({ m, v, at: posNow(), end: null }); if (buf.length > 64) buf.shift();
+    if (state !== 'sing') fresh = true;
+    if (buf.length === 1 && !tune) note('first notes played'); paint();
+  };
+  PA.noteOff = function (m) { off0(m); if (!g()) return; const n = buf.find((x) => x.m === m && x.end === null); if (n) n.end = posNow(); };
+
+  function capture() {                                              // the last bar he played in and up to three before it
+    if (!buf.length) return null;
+    const now = posNow(), snap = (p) => Math.max(0, Math.floor(p / GRID + 0.5) * GRID), ns = buf.map((n) => ({ m: n.m, v: n.v, s: snap(n.at), d: Math.max(GRID, Math.min(16, snap((n.end === null ? now : n.end) - n.at))) }));
+    const last = Math.floor(Math.max(...ns.map((n) => n.s)) / 16), inside = ns.filter((n) => Math.floor(n.s / 16) > last - 4);
+    if (inside.length < MIN_NOTES) return null;
+    const first = Math.floor(Math.min(...inside.map((n) => n.s)) / 16), span = last - first + 1, bars = span <= 1 ? 1 : span === 2 ? 2 : 4;
+    const seen = {}; for (const n of inside) { const k = (n.s - first * 16) + ':' + n.m; if (!seen[k] || seen[k].v < n.v) seen[k] = { m: n.m, v: n.v, d: n.d, s: n.s - first * 16 }; }
+    return { bars, notes: Object.values(seen).sort((a, b) => a.s - b.s || a.m - b.m) };
+  }
+
+  // ---------- the parrot's voice ----------
+  let out = null;
+  function voice(m, v, t, dur) {
+    const x = g().ctx; if (!out) { out = x.createGain(); out.connect(g().band.output); }
+    const f = 440 * Math.pow(2, (m + 12 - 69) / 12), env = x.createGain(), a = x.createOscillator(), b = x.createOscillator(), bg = x.createGain();
+    a.type = 'triangle'; a.frequency.setValueAtTime(f * 0.94, t); a.frequency.exponentialRampToValueAtTime(f, t + 0.04); b.frequency.value = f * 2; bg.gain.value = 0.25;
+    env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(0.26 * v, t + 0.012); env.gain.setTargetAtTime(0.0001, t + Math.max(0.08, dur * 0.8), 0.07);
+    a.connect(env); b.connect(bg).connect(env); env.connect(out); a.start(t); b.start(t); a.stop(t + dur + 0.6); b.stop(t + dur + 0.6);
+  }
+  const chirp = () => tune.notes.slice(0, 2).forEach((n, i) => voice(n.m, 0.7, g().ctx.currentTime + 0.01 + i * 0.13, 0.1));
+  setInterval(() => {
+    if (!g()) return;
+    const c = clock(), playing = PA.isPlaying();
+    if (out) out.gain.setTargetAtTime(state === 'sing' && !$('kid').classList.contains('frozen') ? 1 : (performance.now() - lastTap < 500 ? 1 : 0), g().ctx.currentTime, 0.02);
+    if (!playing) { if (buf.length) { buf = []; fresh = false; paint(); } booked = null; if (state === 'listen') { state = 'quiet'; paint(); } return; }
+    if (state === 'sing' && tune) {
+      if (booked === null || c.step < booked) { anchor = Math.ceil(c.step / 16) * 16; booked = c.step; }   // (re)start on a bar line
+      for (; booked < c.step; booked++) {
+        const k = booked - anchor; if (k < 0) continue;
+        if (oneLoop && k >= tune.bars * 16) { state = 'quiet'; oneLoop = false; wiggle(); note('the parrot finished showing itself'); paint(); break; }
+        const at = c.t - (c.step - booked) * 15 / c.bpm;
+        for (const n of tune.notes) if (n.s === k % (tune.bars * 16)) { voice(n.m, n.v, Math.max(at, g().ctx.currentTime), n.d * 15 / c.bpm); setTimeout(hit, Math.max(0, (at - g().ctx.currentTime) * 1000)); }
+      }
+    } else booked = null;
+    if (!buf.length) return;
+    const p = posNow(), rest = p - buf[buf.length - 1].at, held = buf.some((n) => n.end === null);
+    if (fresh && rest > 32 && !held) { fresh = false; paint(); }
+    if (state === 'listen' && buf[buf.length - 1].at >= listenFrom && rest > 16 && !held) { const t = capture(); if (t) { note('the parrot heard a tune and sings it'); learn(t); } }
+    // Once: after his first real tune the parrot sings it back by itself, to show what it is for.
+    if (!taught && state === 'quiet' && !tune && buf.length >= 5 && !held && (rest > 8 || buf.length >= 16)) { const t = capture(); if (t) { taught = true; oneLoop = true; note('the parrot shows itself: sings his tune once'); learn(t, true); } }
+  }, 25);
+  function hit() { bird.classList.add('hit'); setTimeout(() => bird.classList.remove('hit'), 120); }
+  function wiggle() { bird.classList.add('wiggle'); setTimeout(() => bird.classList.remove('wiggle'), 1600); }
+  function learn(t, demo) { tune = t; if (!demo) oneLoop = false; taught = true; fresh = false; buf = []; state = 'sing'; booked = null; chirp(); paint(); }
+
+  function paint() {
+    const lean = state === 'quiet' && fresh && buf.length >= MIN_NOTES;
+    bird.className = state === 'sing' ? 'sing' : state === 'listen' ? 'listen' : (lean ? 'lean' : '') + (tune && !lean ? ' knows' : '');
+    const say = state === 'sing' ? 'Singing' : state === 'listen' ? 'Play!' : lean ? 'Copy me!' : tune ? 'Sing it' : 'Copy me!';
+    bird.querySelector('span').textContent = say; bird.setAttribute('aria-label', 'parrot: ' + say); bird.setAttribute('aria-pressed', state === 'sing');
+  }
+  // What a tap does depends only on what the parrot looks like.
+  bird.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); if (!PA.started() || performance.now() - lastTap < 600) return;
+    lastTap = performance.now();
+    if (!PA.isPlaying()) $('play').click();
+    if (state === 'sing') { state = 'quiet'; oneLoop = false; fresh = false; buf = []; note('tapped the parrot: goes quiet'); }
+    else if (state === 'listen') { state = 'quiet'; note('tapped the parrot: stops listening'); }
+    else {
+      const t = fresh ? capture() : null;
+      if (t) { note('tapped the parrot: copies his tune (' + t.notes.length + ' notes, ' + t.bars + ' bar)'); learn(t); }
+      else if (tune) { note('tapped the parrot: sings the tune it knows'); learn(tune); }
+      else { state = 'listen'; listenFrom = posNow(); taught = true; note('tapped the parrot: listens'); }
+    }
+    paint();
+  });
+
+  // ---------- "Tell me": start and stop only, nothing is recorded ----------
+  let openAt = 0, wasPlaying = false, ends = null;
+  $('mic').addEventListener('click', () => {
+    if (!PA.started()) return;
+    wasPlaying = PA.isPlaying(); if (wasPlaying) $('play').click();
+    openAt = performance.now(); $('tell').className = 'cover on'; $('tellAsk').innerHTML = 'I’m listening!<br>What do you like?<br>What don’t you like?'; note('started talking'); clearTimeout(ends); ends = setTimeout(() => tellStop('60 seconds were up'), 60000);
+  });
+  function tellStop(why) {
+    clearTimeout(ends); note(why + ' after ' + Math.round((performance.now() - openAt) / 1000) + ' s'); $('tell').classList.add('talk', 'thanks'); $('tellAsk').textContent = 'Thank you!';
+    ends = setTimeout(() => { $('tell').className = 'cover'; if (wasPlaying) $('play').click(); }, 1800);
+  }
+  $('tellStop').addEventListener('click', () => { if (performance.now() - openAt > 1500 && !$('tell').classList.contains('thanks')) tellStop('pressed stop'); });
+  window.addEventListener('blur', () => { finger = false; });
+  window.__mock = () => ({ state, fresh, tune, cls: bird.className, buf: buf.length, trail: trail.slice() });
+  paint();
+})();
+</script><!--/mock--></body>
+</html>

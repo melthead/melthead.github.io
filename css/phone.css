@@ -1,0 +1,82 @@
+/* phone.css — the shared look of the phone pages (phone.html, kids.html).
+   Colours, type and sizes come from the phone-first wireframes: near-black ground, gold for "now / you",
+   teal for "next / automatic". Rules every page gets from here:
+   - it fits any phone from 360 to 448 px wide, and the notch and home bar never cover a control;
+   - nothing you can tap is smaller than 44 px;
+   - the page never zooms, selects text, or opens a menu when a finger rests on it. */
+:root {
+  --bg: #0E0D0C; --card: #1A1816; --deep: #141210; --line: #34302B; --line2: #262320; --seg: #3A342D;
+  --ink: #F2EEE8; --ink2: #C9C3BA; --muted: #A39E96;
+  --gold: #F5B841; --gold-hi: #FFD27A; --gold-card: #2A2111; --gold-line: #5C4517;
+  --teal: #3DD6C1; --teal-card: #10201E; --teal-line: #1F4A44; --teal-pill: #0F2A27; --teal-ink: #A8D9D2;
+  --red: #E5484D;
+  --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
+  --tabbar: 64px;
+  --display: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  --body: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+}
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 var(--body);
+  overflow: hidden; overscroll-behavior: none;            /* no pull-to-refresh, no rubber-band */
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  touch-action: manipulation;                             /* no double-tap zoom */
+}
+button, input, select { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; padding: 0; }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+
+/* the page frame: full height of the visible screen, inside the notch and home bar */
+.app { height: 100vh; height: 100svh; display: flex; flex-direction: column;
+       padding: var(--sat) var(--sar) 0 var(--sal); }
+.screen { flex: 1; min-height: 0; display: none; flex-direction: column; gap: 10px; padding: 12px 16px 12px; overflow-y: auto; overscroll-behavior: contain; }
+.screen.on { display: flex; }
+
+.h1 { font: 700 22px/1.1 var(--display); margin: 0; }
+.label { font: 600 12px/1.2 var(--body); letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
+.hint { font-size: 13px; color: var(--muted); }
+.row { display: flex; gap: 10px; align-items: center; }
+.grow { flex: 1; }
+
+.card { background: var(--card); border: 1px solid var(--line2); border-radius: 16px; padding: 14px; }
+.card.gold { background: var(--gold-card); border-color: var(--gold-line); }
+.card.teal { background: var(--teal-card); border-color: var(--teal-line); }
+
+.btn { min-height: 48px; min-width: 44px; padding: 0 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line);
+       font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.btn.big { min-height: 56px; font-size: 16px; }
+.btn.primary { background: var(--gold); border-color: var(--gold); color: #1A1206; }
+.btn.on { background: var(--teal-pill); border-color: var(--teal-line); color: var(--teal); }
+.btn:active, .btn.down { filter: brightness(1.25); }
+.btn[disabled] { opacity: .45; }
+.pill { min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-weight: 600; font-size: 14px;
+        display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.pill.on { background: var(--teal-pill); border-color: var(--teal-line); color: var(--teal); }
+.pill.gold { background: var(--gold); border-color: var(--gold); color: #1A1206; }
+.chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; touch-action: pan-x; margin: 0 -16px; padding: 0 16px; }
+.chips::-webkit-scrollbar { display: none; }
+.chips > * { flex: none; scroll-snap-align: start; }
+.round { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+
+/* tab bar along the bottom, above the home bar */
+.tabbar { flex: none; display: flex; background: var(--deep); border-top: 1px solid var(--line2); padding-bottom: var(--sab); }
+.tabbar button { flex: 1; height: var(--tabbar); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+                 font-size: 12px; color: var(--muted); }
+.tabbar button svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tabbar button.on { color: var(--gold); font-weight: 600; }
+
+/* a full-screen sheet over the page (guide, grown-up panel) */
+.sheet { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: none; flex-direction: column; gap: 14px;
+         padding: calc(var(--sat) + 16px) calc(var(--sar) + 16px) calc(var(--sab) + 16px) calc(var(--sal) + 16px); overflow-y: auto; }
+.sheet.on { display: flex; }
+
+input[type=range] { -webkit-appearance: none; appearance: none; height: 44px; background: none; margin: 0; touch-action: pan-y; }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--seg); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: var(--gold); }
+input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--seg); }
+input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--gold); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

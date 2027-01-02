@@ -1,0 +1,138 @@
+/* songs.css — the Song Room (songs.html), on top of css/phone.css (colours, buttons, sliders).
+   Phone: one column, the open song's panel sits under its row. 900 px and wider: the panel moves to its own column.
+   Gold = playing, or something you chose. Teal = the song as it is. Nothing you can tap is smaller than 44 px. */
+html, body { height: auto; }
+body { overflow: auto; overscroll-behavior: auto; padding: 0 var(--sar) calc(84px + var(--sab) + var(--dock, 0px)) var(--sal); }
+.cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[hidden] { display: none !important; }
+a.pill { text-decoration: none; color: var(--ink2); }
+.top > .row:first-child { flex-wrap: wrap; } .top .pill { flex: none; }   /* wide letters on a narrow phone: a button moves to the next line, its words never spill */
+.top { padding: calc(var(--sat) + 12px) 16px 10px; max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.ptxt { font-weight: 650; font-size: 16px; }
+.pbar { height: 6px; border-radius: 3px; background: var(--seg); margin-top: 6px; overflow: hidden; }
+.pbar i { display: block; height: 100%; width: 0; background: var(--gold); border-radius: 3px; }
+.msg { position: fixed; z-index: 21; left: calc(12px + var(--sal)); right: calc(12px + var(--sar)); bottom: calc(82px + var(--sab) + var(--dock, 0px)); max-width: 640px; margin: 0 auto; background: var(--teal-card); border: 1px solid var(--teal-line); border-radius: 12px; padding: 10px 12px; font-size: 14px; color: var(--teal-ink); }
+.msg.warn { background: var(--gold-card); border-color: var(--gold-line); color: var(--gold-hi); }
+textarea { width: 100%; background: var(--deep); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+           font: 16px/1.4 var(--body); user-select: text; -webkit-user-select: text; resize: vertical; }   /* 16 px: an iPhone zooms in on anything smaller */
+.copyout { height: 140px; font-size: 14px; }
+
+.chips { scroll-padding: 0 16px; }
+
+.room { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+.side { display: none; }
+.srow { border: 1px solid var(--line2); background: var(--card); border-radius: 14px; margin-bottom: 8px; display: flex; align-items: stretch; }
+.srow { scroll-margin-top: 8px; }
+.srow .rplay { flex: none; width: 56px; min-height: 64px; display: flex; align-items: center; justify-content: center; color: var(--ink2); }
+.rplay svg, .mplay svg { width: 24px; height: 24px; fill: currentColor; }
+.srow .rmain { flex: 1; text-align: left; padding: 10px 8px 10px 0; }
+.rname { font-weight: 650; font-size: 16px; }
+.rfacts { font-size: 13px; color: var(--muted); }
+.rline { font-size: 14px; color: var(--ink2); margin-top: 2px; }
+.badge { flex: none; align-self: center; margin-right: 10px; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 3px 10px; border: 1px solid var(--line); color: var(--ink2); }
+.badge:empty { display: none; }
+.badge.love { background: var(--gold); border-color: var(--gold); color: #1A1206; }
+.badge.not { color: var(--muted); }
+.srow.not .rname { color: var(--muted); }
+.srow.open { border-color: var(--gold-line); }
+.srow.playing .rplay { color: var(--gold); }
+
+.panel { border: 1px solid var(--gold-line); background: var(--deep); border-radius: 14px; padding: 14px; margin: -2px 0 12px; display: flex; flex-direction: column; gap: 12px; }
+.panel h2 { font: 700 20px/1.2 var(--display); margin: 0; }
+.panel h3 { font: 600 14px/1.3 var(--body); margin: 0 0 6px; color: var(--ink2); }
+.phead { display: none; }                                   /* on a phone the row above already says it */
+.parts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.verdicts a.btn { color: inherit; text-decoration: none; }
+.verdicts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.parts .btn, .verdicts .btn { padding: 0 6px; font-size: 15px; }
+.btn.sel { background: var(--gold); border-color: var(--gold); color: #1A1206; }
+.btn.wait { border-style: dashed; border-color: var(--gold); }
+
+/* tuning */
+.tune { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.tune h3 { margin: 8px 0 0; } .tune .hint { margin: 0; }
+.fill { width: 100%; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.trow { border: 1px solid var(--line2); background: var(--card); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.trow .row { min-height: 44px; } .trow input[type=range] { width: 100%; }
+.tname { font-weight: 600; } .num { font-size: 14px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.btn.mini { min-height: 44px; min-width: 60px; padding: 0 12px; font-size: 14px; }
+.trow.off .tname, .trow.off input { opacity: .45; }
+.rest { font-size: 13px; color: var(--gold-hi); }
+select { min-height: 44px; width: 100%; border-radius: 10px; border: 1px solid var(--line); background: var(--deep); color: var(--ink); padding: 0 10px; font-size: 16px; }
+.sound, .add { display: flex; flex-direction: column; gap: 10px; }
+.sound label { font-size: 14px; } .ends { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: -6px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.item { text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 56px; background: var(--card); }
+.item b { display: block; } .item span { font-size: 14px; color: var(--ink2); } .item.in { border-color: var(--teal-line); background: var(--teal-card); }
+.swap { background: var(--gold-card); border: 1px solid var(--gold-line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+
+.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--deep); border-top: 1px solid var(--line2);
+       display: flex; gap: 10px; align-items: center; padding: 10px calc(16px + var(--sar)) calc(10px + var(--sab)) calc(16px + var(--sal)); }
+.mplay { width: 52px; height: 52px; border-radius: 50%; background: var(--gold); color: #1A1206; display: flex; align-items: center; justify-content: center; flex: none; }
+.bname { font-weight: 650; } .bsub { font-size: 13px; color: var(--muted); }
+
+/* the piano (js/pads.js), over the page and above the player bar. A little tighter than on the phone app: the zoom buttons and
+   "Stay in key" share a line, and the lines of explanation go, so the songs stay in sight. */
+.dock { position: fixed; left: 0; right: 0; bottom: calc(73px + var(--sab)); z-index: 19; background: var(--deep); border-top: 1px solid var(--gold-line);
+        padding: 10px calc(16px + var(--sar)) 10px calc(16px + var(--sal)); display: flex; flex-direction: column; gap: 6px; max-height: calc(100svh - 80px); overflow-y: auto; }
+.dock > * { width: 100%; max-width: 1148px; margin: 0 auto; }
+.dock .chips { margin: 0; padding: 0; }
+.dock .pill { touch-action: manipulation; }
+#dockPads { --pads-bleed: 0px; }
+#dockPads .pads-hint, #dockPads .pads-khint, #dockPads .pads-zlabel, #dockPads .pads-status-text { display: none; }
+#dockPads .pads-status { height: auto; padding: 0; border: 0; background: none; }
+#dockPads .pads-seg button { min-height: 44px; }
+#dockPads .pads-ahead { height: 52px; min-height: 52px; }
+#dockPads .pads-kb { height: 130px; flex: none; }
+#dockPads .pads-keys { flex-direction: row; flex-wrap: wrap; } #dockPads .pads-zoom { flex: 1; } #dockPads .pads-foot { min-height: 48px; } #dockPads .pads-kb { width: 100%; }
+@container (max-width: 599px) { #dockPads .pads-top { display: grid; grid-template-columns: 1fr auto; } #dockPads .pads-ahead { grid-column: 1 / 3; } }
+
+@media (min-width: 900px) {
+  .room { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 20px; align-items: start; }
+  .side { display: block; position: sticky; top: 12px; max-height: calc(100vh - 110px - var(--dock, 0px)); overflow-y: auto; }
+  .side .panel { margin: 0; }
+  .phead { display: block; }
+}
+
+/* your own sound (js/song-knobs.js), and the instrument the MiniLab's knobs are on */
+.ksound { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 2px 16px; }
+.kctl input { width: 100%; } .kctl .ends { margin: 0; } .kctl b { color: var(--ink); }
+.trow.picked { border-color: var(--gold); }
+
+/* the panel's two views, and the Beat view (js/song-beat.js): as tall as the piano, for a screen about as big as an iPad */
+.dock .seg { display: flex; flex: none; background: var(--card, #1b1916); border: 1px solid var(--line, #2b2620); border-radius: 12px; padding: 1px; }
+.dock .seg button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 9px; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.dock .seg button.on { background: #3a322b; color: var(--ink); }
+#dockBeat { display: flex; flex-direction: column; gap: 6px; } #dockBeat[hidden], #dockPads[hidden] { display: none; }
+.bt-title { font-weight: 650; }
+.bt-wrap { overflow-x: auto; padding-bottom: 3px; }
+.bt-grid { display: grid; grid-template-columns: 104px repeat(16, minmax(32px, 1fr)); gap: 3px 4px; align-items: center; }
+.bt-head { text-align: center; font-size: 12px; line-height: 14px; color: var(--muted); } .bt-head.now { color: var(--gold); font-weight: 700; }
+.bt-name { position: sticky; left: 0; z-index: 1; background: var(--deep); font-size: 14px; font-weight: 600; } .bt-name.rest { color: var(--muted); font-weight: 400; }
+.bt-sq { position: relative; height: 32px; padding: 0; border: 1px solid #3a342c; border-radius: 6px; background: #201d19; cursor: pointer; touch-action: manipulation; }
+.bt-sq.beat { border-left: 3px solid #6b5f4f; }
+.bt-sq.made { background: var(--gold); } .bt-sq.some { background: #8a6424; } .bt-sq.added { background: #5aa9ff; }
+.bt-sq.gone::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 2px; margin: -1px 0 0 -7px; background: #b9ad9c; transform: rotate(45deg); }
+.bt-sq.gone::before { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 2px; margin: -1px 0 0 -7px; background: #b9ad9c; transform: rotate(-45deg); }
+.bt-sq.rest { opacity: .45; } .bt-sq.now { box-shadow: 0 0 0 2px #fff; }
+.bt-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--muted); } .bt-key i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; border-radius: 4px; cursor: default; } .bt-key i::before, .bt-key i::after { width: 10px !important; margin-left: -5px !important; }
+@media (max-width: 700px) { .dtop { flex-wrap: wrap; } .dtop #keysPick, .dtop #notesPick { order: 3; flex: 1 0 100%; } .dtop .seg { margin-right: auto; } }
+
+/* the Notes view (js/song-notes.js) */
+#dockNotes { display: flex; flex-direction: column; gap: 6px; }
+#dockNotes .row { flex-wrap: wrap; gap: 6px; } #dockNotes .pill { padding: 0 12px; }
+.nt-bars { display: flex; gap: 3px; } .nt-bar { min-width: 44px; min-height: 44px; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--ink2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.nt-bar.on { background: #3a322b; color: var(--ink); border-color: var(--gold); }
+.nt-slide { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); } .nt-slide input { width: 84px; }
+.nt-acts { display: flex; flex-wrap: wrap; gap: 4px; } .nt-acts .dim { opacity: .5; }
+.nt-wrap { position: relative; height: 216px; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.nt-grid { display: grid; grid-template-columns: 48px repeat(16, minmax(20px, 1fr)); gap: 2px 3px; align-items: center; } .nt-headrow { padding-right: 15px; }
+.nt-name { font-size: 12px; color: var(--muted); } .nt-name.home { color: var(--gold); font-weight: 700; }
+.nt-sq { height: 22px; min-width: 0; padding: 0; border: 1px solid #2b2620; border-radius: 5px; background: #1c1916; cursor: pointer; touch-action: manipulation; } .nt-sq.beat { border-left: 3px solid #6b5f4f; }
+.nt-sq.now { background: #35302a; } .nt-sq.made { background: var(--gold); } .nt-sq.added { background: #5aa9ff; } .nt-sq.hold.made { background: #8a6424; } .nt-sq.hold.added { background: #2f6299; }
+.nt-sq.sel { box-shadow: 0 0 0 2px #fff; }
+.nt-rep { display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; } .nt-rep input { width: 20px; height: 20px; }
+.nt-line { flex: 1 1 260px; }
+@media (max-width: 700px) {      /* a phone: one line each, swiped sideways; volume, tone and space are under Tune this song */
+  .dock .seg button { padding: 0 11px; } #dockNotes .nt-top, #dockNotes .nt-mid, .nt-acts { flex-wrap: nowrap; overflow-x: auto; } #dockNotes .nt-top > *, .nt-acts > * { flex: none; } .nt-slide { display: none; } .nt-acts { max-width: 100%; }
+}

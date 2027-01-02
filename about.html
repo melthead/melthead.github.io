@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0D0C">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>What is Melthead?</title>
+<meta name="description" content="House music made up by code, in your browser. Three things to try in a minute.">
+<meta property="og:title" content="What is Melthead?">
+<meta property="og:description" content="House music made up by code, in your browser. Three things to try in a minute.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://melthead.github.io/icon-512.png">
+<style>
+/* about.html — "What is this?": for someone who was sent a link. No sound and no script. Same colours as home.html. */
+:root {
+  --bg: #0E0D0C; --card: #1A1816; --line: #34302B; --ink: #F2EEE8; --ink2: #C9C3BA;
+  --gold: #F5B841; --gold-card: #2A2111; --gold-line: #5C4517;
+  --teal: #3DD6C1; --teal-card: #10201E; --teal-line: #1F4A44;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink2); font: 17px/1.55 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px)); }
+main { max-width: 640px; margin: 0 auto; }
+h1 { font-size: 30px; line-height: 1.15; font-weight: 700; margin: 16px 0 12px; color: var(--ink); }
+h2 { font-size: 20px; font-weight: 650; margin: 32px 0 10px; color: var(--ink); }
+p { margin: 0 0 12px; } b { color: var(--ink); }
+a.back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; font-size: 15px; font-weight: 600; }
+a.try { display: block; min-height: 88px; padding: 14px 18px; margin-bottom: 12px; border-radius: 16px; text-decoration: none; background: var(--teal-card); border: 1px solid var(--teal-line); color: var(--ink2); font-size: 15px; }
+a.try b { display: block; font-size: 19px; color: var(--teal); }
+a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.warn { padding: 14px 18px; border-radius: 16px; background: var(--gold-card); border: 1px solid var(--gold-line); }
+.warn b { color: var(--gold); }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="home.html">All screens</a>
+  <h1>Songs nobody wrote, that you can play along with</h1>
+  <p>Melthead makes up house music while you listen. There are no recordings in it: code picks the chords, writes the drums and the bass, and plays every sound live in your browser. You can steer it, change it, or play over it, even if you have never played anything.</p>
+
+  <h2>Three things to try in a minute</h2>
+  <a class="try" href="phone.html"><b>1. Press Play and steer</b>It DJs by itself. Tap More energy and hear where it goes.</a>
+  <a class="try" href="phone.html#piano"><b>2. Play along</b>Start the music, then tap the big chord pads. The one that glows is the chord the band is on.</a>
+  <a class="try" href="songs.html"><b>3. Change a song</b>Open any song, turn an instrument off or move its beat, then share your version with a link.</a>
+  <p>Use headphones or a speaker: a phone's own speaker cannot play the bass.</p>
+
+  <h2>Before you turn on the lights</h2>
+  <p class="warn"><b>Party and the light show flash.</b> The flashes are held back, but that does not make them safe. Do not use them near anyone with photosensitive epilepsy.</p>
+
+  <h2>What it keeps about you</h2>
+  <p>No account, no ads, no tracking by this site. What you save stays in your own browser, and clearing your browser's data erases it. You can save a copy to a file on the <a href="home.html#stuff" style="color:var(--gold)">front page</a>.</p>
+  <p>Party uses your microphone to find the beat, only after you allow it. The sound is worked out on your device and is not sent anywhere. A shared link holds the song and your changes to it, and nothing about you.</p>
+
+  <h2>How it was made</h2>
+  <p>One person described what they wanted to hear, and Claude, an AI from Anthropic, wrote the code. What we learned so far:</p>
+  <p><b>Rhythm first.</b> Notes placed at random sounded mechanical. The music got better when every part started from a rhythm written by hand, and the notes came after.</p>
+  <p><b>Let the computer check, and let people listen.</b> Automatic tests catch a silent drum or a broken button. Only ears can say whether a song is any good.</p>
+  <p><b>Try to break it.</b> Every test passed while two open windows could still erase each other's saved songs. Nobody had tried two windows.</p>
+</main>
+</body>
+</html>
